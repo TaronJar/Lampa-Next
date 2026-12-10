@@ -4,6 +4,7 @@ process.on('uncaughtException', function (err) {
 });
 
 
+const { finished } = require('node:stream/promises');
 const { src, dest, series, parallel } = require('gulp');
 
 var concat         = require('gulp-concat'),
@@ -49,76 +50,59 @@ var docFolder = './build/doc/';
 
 var isDebugEnabled = false;
 
-function merge(done) {
+function merge() {
     let plugins = [babel({
         babelHelpers: 'bundled',
         presets: ['@babel/preset-env']
     }), commonjs(), nodeResolve(), worker()]
 
-    rollup({
-        // Point to the entry file
-        input: srcFolder+"app.js",
-
-        // Apply plugins
+    return rollup({
+        input: srcFolder + "app.js",
         plugins: plugins,
-
-        // Use cache for better performance
-        //cache: cache,
-
-        // Note: these options are placed at the root level in older versions of Rollup
         output: {
-          // Output bundle is intended for use in browsers
-          // (iife = "Immediately Invoked Function Expression")
-          format: 'iife',
-          sourcemap: isDebugEnabled ? 'inline' : false
+            format: 'iife',
+            sourcemap: isDebugEnabled ? 'inline' : false
         },
-
-        onwarn: function ( message ) {
+        onwarn: function (message) {
             return;
         }
-      })
-      .on('bundle', function(bundle) {
-        // Update cache data after every bundle is created
-        //cache = bundle;
-      })
-
-      // Name of the output file.
-      .pipe(source('app.js'))
-      .pipe(buffer())
-      //.pipe(uglify())
-      .pipe(replace(/return kIsNodeJS/g, "return false"))
-      .pipe(replace(/return kIsNodeJS/g, "return false"))
-      // Where to send the output file
-      .pipe(dest(dstFolder));
-      
-    done();
+    })
+        .on('bundle', function (bundle) {
+            // cache
+        })
+        .pipe(source('app.js'))
+        .pipe(buffer())
+        //.pipe(uglify())
+        .pipe(replace(/return kIsNodeJS/g, "return false"))
+        .pipe(replace(/return kIsNodeJS/g, "return false"))
+        .pipe(dest(dstFolder));
 }
 
-function bubbleFile(name){
+function bubbleFile(name) {
     let plug = [babel({
         babelHelpers: 'bundled',
         presets: ['@babel/preset-env']
     }), commonjs(), nodeResolve()]
 
-    rollup({
-        input: plgFolder+name,
+    return rollup({
+        input: plgFolder + name,
         plugins: plug,
         output: {
-          format: 'iife',
-          sourcemap: isDebugEnabled ? 'inline' : false,
-          sourcemapPathTransform: isDebugEnabled ? pluginSourcemapPathTransform : undefined
+            format: 'iife',
+            sourcemap: isDebugEnabled ? 'inline' : false,
+            sourcemapPathTransform: isDebugEnabled ? pluginSourcemapPathTransform : undefined
         },
-        onwarn: function ( message ) {
+        onwarn: function (message) {
             return;
         }
-      })
-      .pipe(source(name))
-      .pipe(buffer())
-      .pipe(fileinclude({
-        prefix: '@@',
-        basepath: '@file'
-      }))
-      .pipe(dest(dstFolder));
+    })
+        .pipe(source(name))
+        .pipe(buffer())
+        .pipe(fileinclude({
+            prefix: '@@',
+            basepath: '@file'
+        }))
+        .pipe(dest(dstFolder));
 }
 
 function getFileHash(path) {
@@ -128,16 +112,21 @@ function getFileHash(path) {
     return hashSum.digest('hex');
 }
 
-function plugins(done) {
-    fs.readdirSync(plgFolder).filter(function (file) {
-        return fs.statSync(plgFolder+'/'+file).isDirectory();
-    }).forEach(folder => {
-        bubbleFile(folder+'/'+folder+'.js')
+function plugins() {
+    const streams = [];
 
-        plugin_sass(plgFolder+'/'+folder)
-    });
-      
-    done();
+    fs.readdirSync(plgFolder)
+        .filter(function (file) {
+            return fs.statSync(plgFolder + '/' + file).isDirectory();
+        })
+        .forEach(folder => {
+            streams.push(bubbleFile(folder + '/' + folder + '.js'));
+            streams.push(plugin_sass(plgFolder + '/' + folder));
+        });
+
+    return Promise.all(
+        streams.map(stream => finished(stream, { cleanup: true }))
+    );
 }
 
 function plugin_sass(plugin_src){
@@ -156,33 +145,39 @@ function plugin_sass(plugin_src){
 var copy_timer;
 
 /** Обновляем файл для WEB **/
-function build_web(done){
-    clearTimeout(copy_timer)
+async function build_web() {
+    await new Promise(resolve => setTimeout(resolve, 500));
 
-    //таймер сила!
-    copy_timer = setTimeout(()=>{
-        //src([dstFolder+'app.js']).pipe(dest(bulFolder+'web/'));
+    let date = new Date();
+    let full_date = date.getFullYear() + '-' +
+        ('0' + (date.getMonth() + 1)).slice(-2) + '-' +
+        ('0' + date.getDate()).slice(-2) + ' ' +
+        ('0' + date.getHours()).slice(-2) + ':' +
+        ('0' + date.getMinutes()).slice(-2);
 
-        let date      = new Date();
-        let full_date = date.getFullYear() + '-' +
-                        ('0' + (date.getMonth()+1)).slice(-2) + '-' +
-                        ('0' + date.getDate()).slice(-2) + ' ' +
-                        ('0' + date.getHours()).slice(-2) + ':' +
-                        ('0' + date.getMinutes()).slice(-2);
+    const streams = [];
 
-        src(dstFolder+'app.js')
+    streams.push(
+        src(dstFolder + 'app.js')
             .pipe(replace('{__APP_HASH__}', getFileHash(dstFolder + '/app.js')))
             .pipe(replace('{__APP_BUILD__}', full_date))
-            .pipe(dest(bulFolder+'web/'));
+            .pipe(dest(bulFolder + 'web/'))
+    );
 
-        fs.readdirSync(dstFolder).filter(function (file) {
-            return fs.statSync(dstFolder+'/'+file).isDirectory();
-        }).forEach(folder => {
-            src([dstFolder+folder+'/'+folder+'.js']).pipe(dest(bulFolder+'web/plugins'));
+    fs.readdirSync(dstFolder)
+        .filter(function (file) {
+            return fs.statSync(dstFolder + '/' + file).isDirectory();
+        })
+        .forEach(folder => {
+            streams.push(
+                src([dstFolder + folder + '/' + folder + '.js'])
+                    .pipe(dest(bulFolder + 'web/plugins'))
+            );
         });
-    },500)
 
-    done();
+    await Promise.all(
+        streams.map(stream => finished(stream, { cleanup: true }))
+    );
 }
 
 function write_manifest(done){
