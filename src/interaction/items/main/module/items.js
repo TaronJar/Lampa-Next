@@ -12,6 +12,8 @@ export default {
     },
 
     onDown: function(){
+        if(!this.items.length) return
+
         this.active++
 
         this.active = Math.min(this.active, this.items.length - 1)
