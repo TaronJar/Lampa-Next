@@ -159,6 +159,8 @@ function createWindow() {
             return;
         }
 
+        closeSplashWindow();
+
         dialog.showErrorBox(
             'Lampa Next Desktop',
             'Не удалось открыть Lampa.\n\n' + error.message
