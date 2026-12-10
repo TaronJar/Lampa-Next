@@ -29,7 +29,7 @@ if (process.platform === 'win32') {
     const ICONS = {
         minimize: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" /></svg>',
         maximize: '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.25" /></svg>',
-        restore: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M8 4H2v6h6z" /></svg>',
+        restore: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5h4a1 1 0 0 1 1 1v4M3.5 4.5h4a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" /></svg>',
         close: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>'
     };
 
