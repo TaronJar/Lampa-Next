@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, session } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -28,18 +28,25 @@ function createWindow() {
         autoHideMenuBar: true,
         backgroundColor: '#262829',
         ...(process.platform === 'win32' ? {
-            titleBarStyle: 'hidden',
-            titleBarOverlay: {
-                color: '#262829',
-                symbolColor: '#ffffff',
-                height: 32
-            }
+            titleBarStyle: 'hidden'
         } : {}),
         webPreferences: {
             preload: path.join(__dirname, '../preload/index.js'),
             contextIsolation: true,
             nodeIntegration: false,
             sandbox: true
+        }
+    });
+
+    mainWindow.on('maximize', () => {
+        if (!mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('lampa-desktop:maximized', true);
+        }
+    });
+
+    mainWindow.on('unmaximize', () => {
+        if (!mainWindow.isDestroyed()) {
+            mainWindow.webContents.send('lampa-desktop:maximized', false);
         }
     });
 
@@ -133,6 +140,36 @@ function watchDevelopmentBuild() {
 }
 
 app.whenReady().then(() => {
+    if (process.platform === 'win32') {
+        ipcMain.handle('lampa-desktop:window-control', (event, action) => {
+            const window = BrowserWindow.fromWebContents(event.sender);
+
+            if (!window || window !== mainWindow || window.isDestroyed()) {
+                return null;
+            }
+
+            switch (action) {
+                case 'minimize':
+                    window.minimize();
+                    return null;
+                case 'toggle-maximize':
+                    if (window.isMaximized()) {
+                        window.unmaximize();
+                    } else {
+                        window.maximize();
+                    }
+                    return window.isMaximized();
+                case 'is-maximized':
+                    return window.isMaximized();
+                case 'close':
+                    window.close();
+                    return null;
+                default:
+                    return null;
+            }
+        });
+    }
+
     session.defaultSession.webRequest.onErrorOccurred(
         { urls: ['<all_urls>'] },
         (details) => {
