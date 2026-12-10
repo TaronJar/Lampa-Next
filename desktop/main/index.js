@@ -75,7 +75,12 @@ function watchDevelopmentBuild() {
 
                 if (!mainWindow || mainWindow.isDestroyed()) return;
 
-                console.log('[Desktop] Новая сборка. Обновляем окно Lampa.');
+                const reloadMessage = '[RELOAD] Lampa window refreshed.';
+                console.log(
+                    process.stdout.isTTY && !process.env.NO_COLOR
+                        ? '\u001b[32;1m' + reloadMessage + '\u001b[0m'
+                        : reloadMessage
+                );
                 mainWindow.webContents.reload();
             }, RELOAD_DEBOUNCE_MS);
         });
