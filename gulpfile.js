@@ -460,7 +460,8 @@ function dev(done) {
 
         electronProcess = spawn(electronPath, ['.'], {
             cwd: process.cwd(),
-            stdio: ['inherit', 'inherit', 'inherit', 'ipc']
+            env: Object.assign({}, process.env, { LAMPA_DEV: '1' }),
+            stdio: 'inherit'
         });
 
         electronProcess.on('error', error => {
@@ -513,9 +514,8 @@ function dev(done) {
             } else {
                 console.log('[Desktop] Сборка завершена. Обновляем окно Lampa.');
 
-                if (electronProcess && electronProcess.connected) {
-                    electronProcess.send({ type: 'lampa:reload' });
-                }
+                const reloadSignal = path.resolve(bulFolder, 'web/.desktop-reload');
+                fs.writeFileSync(reloadSignal, String(Date.now()));
             }
 
             if (buildQueued) {
@@ -526,11 +526,6 @@ function dev(done) {
     }
 
     function scheduleRendererBuild(filePath) {
-        if (path.extname(filePath) === '.css' &&
-            filePath.indexOf(path.join(plgFolder, path.sep)) === 0) {
-            return;
-        }
-
         clearTimeout(rendererTimer);
         rendererTimer = setTimeout(runRendererBuild, 500);
     }
