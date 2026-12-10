@@ -12,6 +12,18 @@ function init(){
         first: true,
         name: 'Lampa Next'
     })
+
+    Lampa.SettingsApi.addParam({
+        component,
+        param: {
+            name: 'lampa_next_disable_lgbt',
+            type: 'trigger',
+            default: false
+        },
+        field: {
+            name: 'Отключить блокировку ЛГБТ-контента'
+        }
+    })
 }
 
 init()
