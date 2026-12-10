@@ -59,8 +59,14 @@ function watchDevelopmentBuild() {
     const reloadSignal = path.resolve(__dirname, '../../build/web/.desktop-reload');
 
     try {
-        reloadWatcher = fs.watch(reloadSignal, () => {
-            if (mainWindow && !mainWindow.isDestroyed()) {
+        // Следим за каталогом, потому что файл-сигнал создаётся после первой сборки.
+        reloadWatcher = fs.watch(path.dirname(reloadSignal), (eventType, filename) => {
+            if (
+                filename &&
+                filename.toString() === '.desktop-reload' &&
+                mainWindow &&
+                !mainWindow.isDestroyed()
+            ) {
                 console.log('[Desktop] Новая сборка. Обновляем окно Lampa.');
                 mainWindow.webContents.reload();
             }
