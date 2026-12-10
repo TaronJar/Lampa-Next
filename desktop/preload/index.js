@@ -95,6 +95,11 @@ if (process.platform === 'win32') {
                     background: #292929;
                 }
 
+                html.lampa-desktop--keyboard-nav .lampa-desktop-titlebar-button:hover,
+                html.lampa-desktop--keyboard-nav .lampa-desktop-titlebar-button:active {
+                    background: transparent;
+                }
+
                 .lampa-desktop-titlebar-button::after {
                     content: attr(data-tooltip);
                     position: absolute;
@@ -117,8 +122,7 @@ if (process.platform === 'win32') {
                     transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
                 }
 
-                html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:hover::after,
-                .lampa-desktop-titlebar-button:focus-visible::after {
+                html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:hover::after {
                     opacity: 1;
                     visibility: visible;
                     transform: translate(-50%, 0);
@@ -131,8 +135,7 @@ if (process.platform === 'win32') {
                     transform: translateY(-3px);
                 }
 
-                html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:last-child:hover::after,
-                .lampa-desktop-titlebar-button:last-child:focus-visible::after {
+                html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:last-child:hover::after {
                     transform: translateY(0);
                 }
 
@@ -160,6 +163,11 @@ if (process.platform === 'win32') {
 
                 html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:hover svg {
                     transform: scale(1.16);
+                }
+
+                html.lampa-desktop--keyboard-nav .lampa-desktop-titlebar-button:hover svg,
+                html.lampa-desktop--keyboard-nav .lampa-desktop-titlebar-button:active svg {
+                    transform: scale(1);
                 }
 
                 .lampa-desktop-titlebar-button:active svg {
