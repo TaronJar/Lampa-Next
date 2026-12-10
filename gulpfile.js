@@ -526,10 +526,11 @@ function dev(done) {
     }
 
     function isGeneratedRendererFile(filePath) {
-        const normalized = path.resolve(filePath).replace(/\\\\/g, '/').toLowerCase();
-        const publicLang = path.resolve(pubFolder, 'lang').replace(/\\\\/g, '/').toLowerCase() + '/';
-        const publicAppCss = path.resolve(pubFolder, 'css/app.css').replace(/\\\\/g, '/').toLowerCase();
-        const pluginsRoot = path.resolve(plgFolder).replace(/\\\\/g, '/').toLowerCase() + '/';
+        const normalize = value => path.resolve(value).split(path.sep).join('/').toLowerCase();
+        const normalized = normalize(filePath);
+        const publicLang = normalize(path.join(pubFolder, 'lang')) + '/';
+        const publicAppCss = normalize(path.join(pubFolder, 'css/app.css'));
+        const pluginsRoot = normalize(plgFolder) + '/';
 
         return normalized.startsWith(publicLang) ||
             normalized === publicAppCss ||
