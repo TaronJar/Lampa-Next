@@ -126,6 +126,17 @@ if (process.platform === 'win32') {
                     transition-delay: 350ms;
                 }
 
+                .lampa-desktop-titlebar-button:last-child::after {
+                    left: auto;
+                    right: 8px;
+                    transform: translateY(-3px);
+                }
+
+                .lampa-desktop-titlebar-button:last-child:hover::after,
+                .lampa-desktop-titlebar-button:last-child:focus-visible::after {
+                    transform: translateY(0);
+                }
+
                 .lampa-desktop-titlebar-button:focus {
                     outline: none;
                 }
