@@ -588,3 +588,4 @@ exports.debug = series(enable_debug_mode, this.default)
 exports.doc = series(sync_doc, buildDoc)
 exports.write_manifest = series(write_manifest)
 exports.build_desktop = series(merge, plugins, sass_task, lang_task, sync_web, build_web)
+exports.dev = dev;
