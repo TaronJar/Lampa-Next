@@ -147,8 +147,8 @@ if (process.platform === 'win32') {
 
                 .lampa-desktop-titlebar-button svg {
                     display: block;
-                    width: 15px;
-                    height: 15px;
+                    width: 14px;
+                    height: 14px;
                     fill: none;
                     stroke: currentColor;
                     stroke-width: 1.25;
@@ -175,8 +175,8 @@ if (process.platform === 'win32') {
                 }
 
                 .lampa-desktop-titlebar-button--close svg {
-                    width: 16px;
-                    height: 16px;
+                    width: 15px;
+                    height: 15px;
                     stroke-width: 1.3;
                 }
 
