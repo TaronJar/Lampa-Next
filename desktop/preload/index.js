@@ -27,10 +27,10 @@ contextBridge.exposeInMainWorld('lampaDesktop', desktopApi);
 
 if (process.platform === 'win32') {
     const ICONS = {
-        minimize: '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8" /></svg>',
-        maximize: '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7" /></svg>',
-        restore: '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5h5.5v5.5M7 3.5H1.5V9H7z" /></svg>',
-        close: '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="m1.5 1.5 7 7m0-7-7 7" /></svg>'
+        minimize: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" /></svg>',
+        maximize: '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="1.25" /></svg>',
+        restore: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2h6v6M8 4H2v6h6z" /></svg>',
+        close: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>'
     };
 
     function installDesktopLayout() {
@@ -95,20 +95,20 @@ if (process.platform === 'win32') {
 
                 .lampa-desktop-titlebar-button svg {
                     display: block;
-                    width: 10px;
-                    height: 10px;
+                    width: 12px;
+                    height: 12px;
                     fill: none;
                     stroke: currentColor;
-                    stroke-width: 1;
-                    stroke-linecap: square;
-                    stroke-linejoin: miter;
+                    stroke-width: 1.25;
+                    stroke-linecap: round;
+                    stroke-linejoin: round;
                     pointer-events: none;
                 }
 
                 .lampa-desktop-titlebar-button--close svg {
-                    width: 11px;
-                    height: 11px;
-                    stroke-width: 1.1;
+                    width: 13px;
+                    height: 13px;
+                    stroke-width: 1.3;
                 }
 
                 html.lampa-desktop--fullscreen .lampa-desktop-titlebar {
