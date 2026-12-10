@@ -4,6 +4,7 @@ const { contextBridge } = require('electron');
 
 const TITLE_BAR_HEIGHT = 32;
 
+if (process.platform === 'win32') {
 function installDesktopLayout() {
     if (!document.documentElement) return;
 
@@ -47,6 +48,8 @@ document.addEventListener('fullscreenchange', () => {
         Boolean(document.fullscreenElement)
     );
 });
+
+}
 
 contextBridge.exposeInMainWorld('lampaDesktop', {
     isDesktop: true
