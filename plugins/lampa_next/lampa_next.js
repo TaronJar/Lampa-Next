@@ -29,6 +29,19 @@ function init(){
     Lampa.SettingsApi.addParam({
         component,
         param: {
+            name: 'lampa_next_disable_blacklist',
+            type: 'trigger',
+            default: false
+        },
+        field: {
+            name: 'Отключить чёрные списки',
+            description: 'Включая этот параметр, вы самостоятельно несёте ответственность за использование сторонних плагинов и возможные последствия.'
+        }
+    })
+
+    Lampa.SettingsApi.addParam({
+        component,
+        param: {
             name: 'lampa_next_show_adult',
             type: 'trigger',
             default: false
