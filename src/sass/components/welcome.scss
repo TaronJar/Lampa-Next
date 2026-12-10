@@ -10,3 +10,7 @@
     background: $bg_color url(../img/welcome.jpg) no-repeat 50% 50%;
     background-size: cover;
 }
+
+body.platform--electron .welcome {
+    background-image: url(../../../desktop/assets/splash.png);
+}
