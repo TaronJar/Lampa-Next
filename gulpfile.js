@@ -525,7 +525,21 @@ function dev(done) {
         });
     }
 
+    function isGeneratedRendererFile(filePath) {
+        const normalized = path.resolve(filePath).replace(/\\\\/g, '/').toLowerCase();
+        const publicLang = path.resolve(pubFolder, 'lang').replace(/\\\\/g, '/').toLowerCase() + '/';
+        const publicAppCss = path.resolve(pubFolder, 'css/app.css').replace(/\\\\/g, '/').toLowerCase();
+        const pluginsRoot = path.resolve(plgFolder).replace(/\\\\/g, '/').toLowerCase() + '/';
+
+        return normalized.startsWith(publicLang) ||
+            normalized === publicAppCss ||
+            (normalized.startsWith(pluginsRoot) && normalized.endsWith('.css'));
+    }
+
     function scheduleRendererBuild(filePath) {
+        if (isGeneratedRendererFile(filePath)) return;
+
+        console.log('[Desktop] Изменён файл:', filePath);
         clearTimeout(rendererTimer);
         rendererTimer = setTimeout(runRendererBuild, 500);
     }
