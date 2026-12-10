@@ -29,19 +29,6 @@ function init(){
     Lampa.SettingsApi.addParam({
         component,
         param: {
-            name: 'lampa_next_disable_blacklist',
-            type: 'trigger',
-            default: false
-        },
-        field: {
-            name: 'Отключить чёрные списки',
-            description: 'Включая этот параметр, вы самостоятельно несёте ответственность за использование сторонних плагинов и возможные последствия.'
-        }
-    })
-
-    Lampa.SettingsApi.addParam({
-        component,
-        param: {
             name: 'lampa_next_show_adult',
             type: 'trigger',
             default: false
@@ -49,6 +36,19 @@ function init(){
         field: {
             name: 'Показывать контент 18+',
             description: 'Включая этот параметр, вы подтверждаете, что достигли 18 лет и самостоятельно несёте ответственность за просмотр данного контента.'
+        }
+    })
+
+    Lampa.SettingsApi.addParam({
+        component,
+        param: {
+            name: 'lampa_next_disable_blacklist',
+            type: 'trigger',
+            default: false
+        },
+        field: {
+            name: 'Отключить чёрные списки',
+            description: 'Включая этот параметр, вы самостоятельно несёте ответственность за использование сторонних плагинов и возможные последствия.'
         }
     })
 }
