@@ -44,6 +44,25 @@ function createWindow() {
     });
 
     const window = mainWindow;
+
+    if (process.env.LAMPA_DEV === '1') {
+        window.webContents.on('before-input-event', (event, input) => {
+            if (input.type !== 'keyDown' || input.isAutoRepeat) return;
+
+            const isF12 = input.key === 'F12';
+            const isCtrlShiftI =
+                input.control &&
+                input.shift &&
+                !input.alt &&
+                !input.meta &&
+                input.key.toLowerCase() === 'i';
+
+            if (isF12 || isCtrlShiftI) {
+                event.preventDefault();
+                window.webContents.toggleDevTools();
+            }
+        });
+    }
     let isClosing = false;
 
     window.once('close', () => {
