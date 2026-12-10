@@ -100,7 +100,7 @@ function component(object){
                 // Контент для взрослых: флаги TMDB (adult / softcore) или ключевые слова (по целым словам)
                 let adult_block = TMDB.isAdult(data.movie) || Boolean(key_tags && key_tags.find && key_tags.find(key=>key && Keys.adultKeyword(key.name)))
 
-                if(Storage.field('adult_content_view')) adult_block = false
+                if(Storage.get('lampa_next_show_adult', false) || Storage.field('adult_content_view')) adult_block = false
 
                 // Флаг карточки = итог проверки: после согласия на просмотр нет ни предупреждения, ни плашки
                 data.movie.adult = adult_block
