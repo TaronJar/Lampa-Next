@@ -105,12 +105,12 @@ if (process.platform === 'win32') {
                     left: 50%;
                     z-index: 100001;
                     padding: 7px 10px;
-                    border: 1px solid rgba(255, 255, 255, 0.07);
+                    border: 1px solid rgba(0, 0, 0, 0.08);
                     border-radius: 7px;
-                    color: #f2f2f2;
-                    background: #353535;
+                    color: #000;
+                    background: #fff;
                     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-                    font: 12px/1.2 Arial, sans-serif;
+                    font: 12px/1.2 "SegoeUI", sans-serif;
                     letter-spacing: 0;
                     white-space: nowrap;
                     pointer-events: none;
