@@ -407,6 +407,179 @@ function buildDoc(done){
     done()
 }
 
+
+/** Режим разработки Electron Desktop **/
+function dev(done) {
+    const { spawn } = require('node:child_process');
+    const electronPath = require('electron');
+
+    let electronProcess = null;
+    let rendererTimer = null;
+    let desktopTimer = null;
+    let buildRunning = false;
+    let buildQueued = false;
+    let restarting = false;
+    let stopping = false;
+
+    const rendererWatcher = chokidar.watch(
+        [srcFolder, pubFolder, plgFolder],
+        {
+            persistent: true,
+            ignoreInitial: true,
+            ignored: [
+                pubFolder + 'lang',
+                filePath => filePath.indexOf(path.join(plgFolder, path.sep)) === 0 &&
+                    path.extname(filePath) === '.css'
+            ],
+            awaitWriteFinish: {
+                stabilityThreshold: 300,
+                pollInterval: 100
+            }
+        }
+    );
+
+    const desktopWatcher = chokidar.watch(
+        ['desktop/main', 'desktop/preload'],
+        {
+            persistent: true,
+            ignoreInitial: true,
+            awaitWriteFinish: {
+                stabilityThreshold: 300,
+                pollInterval: 100
+            }
+        }
+    );
+
+    function launchElectron() {
+        if (stopping) return;
+
+        console.log('[Desktop] Запуск Electron...');
+
+        electronProcess = spawn(electronPath, ['.'], {
+            cwd: process.cwd(),
+            stdio: ['inherit', 'inherit', 'inherit', 'ipc']
+        });
+
+        electronProcess.on('error', error => {
+            console.error('[Desktop] Не удалось запустить Electron:', error);
+            electronProcess = null;
+        });
+
+        electronProcess.on('exit', (code, signal) => {
+            console.log('[Desktop] Electron завершил работу:', code === null ? signal : code);
+            electronProcess = null;
+
+            if (restarting && !stopping) {
+                restarting = false;
+                launchElectron();
+            }
+        });
+    }
+
+    function restartElectron() {
+        if (stopping) return;
+
+        if (!electronProcess) {
+            launchElectron();
+            return;
+        }
+
+        if (restarting) return;
+
+        console.log('[Desktop] Изменения Main/Preload. Перезапускаем Electron...');
+        restarting = true;
+        electronProcess.kill();
+    }
+
+    function runRendererBuild() {
+        if (stopping) return;
+
+        if (buildRunning) {
+            buildQueued = true;
+            return;
+        }
+
+        buildRunning = true;
+        console.log('[Desktop] Изменения Lampa. Запускаем сборку...');
+
+        series(merge, plugins, sass_task, lang_task, sync_web, build_web)(error => {
+            buildRunning = false;
+
+            if (error) {
+                console.error('[Desktop] Сборка завершилась с ошибкой. Текущее окно не перезагружаем.');
+            } else {
+                console.log('[Desktop] Сборка завершена. Обновляем окно Lampa.');
+
+                if (electronProcess && electronProcess.connected) {
+                    electronProcess.send({ type: 'lampa:reload' });
+                }
+            }
+
+            if (buildQueued) {
+                buildQueued = false;
+                runRendererBuild();
+            }
+        });
+    }
+
+    function scheduleRendererBuild(filePath) {
+        if (path.extname(filePath) === '.css' &&
+            filePath.indexOf(path.join(plgFolder, path.sep)) === 0) {
+            return;
+        }
+
+        clearTimeout(rendererTimer);
+        rendererTimer = setTimeout(runRendererBuild, 500);
+    }
+
+    function scheduleElectronRestart() {
+        clearTimeout(desktopTimer);
+        desktopTimer = setTimeout(restartElectron, 500);
+    }
+
+    rendererWatcher
+        .on('add', scheduleRendererBuild)
+        .on('change', scheduleRendererBuild)
+        .on('unlink', scheduleRendererBuild)
+        .on('error', error => console.error('[Desktop] Ошибка наблюдения за Lampa:', error));
+
+    desktopWatcher
+        .on('add', scheduleElectronRestart)
+        .on('change', scheduleElectronRestart)
+        .on('unlink', scheduleElectronRestart)
+        .on('error', error => console.error('[Desktop] Ошибка наблюдения за Desktop:', error));
+
+    function cleanup() {
+        stopping = true;
+        clearTimeout(rendererTimer);
+        clearTimeout(desktopTimer);
+        rendererWatcher.close();
+        desktopWatcher.close();
+
+        if (electronProcess) {
+            electronProcess.kill();
+            electronProcess = null;
+        }
+    }
+
+    process.once('exit', cleanup);
+
+    console.log('[Desktop] Выполняем первоначальную сборку...');
+    exports.build_desktop(error => {
+        if (error) {
+            console.error('[Desktop] Первоначальная сборка не удалась. Electron не запущен.');
+            done(error);
+            return;
+        }
+
+        launchElectron();
+        console.log('[Desktop] Режим разработки запущен.');
+        console.log('[Desktop] src/, public/, plugins/ -> сборка и обновление окна.');
+        console.log('[Desktop] desktop/main/, desktop/preload/ -> перезапуск Electron.');
+        done();
+    });
+}
+
 exports.pack_webos   = series(sync_webos, uglify_task, public_webos, index_webos);
 exports.pack_tizen   = series(sync_tizen, uglify_task, public_tizen, index_tizen);
 exports.pack_github  = series(sync_github, uglify_task, public_github, write_manifest, index_github);
