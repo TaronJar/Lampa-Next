@@ -25,6 +25,19 @@ function init(){
             description: 'Включая этот параметр, вы самостоятельно несёте ответственность за просмотр и отображение данного контента.'
         }
     })
+
+    Lampa.SettingsApi.addParam({
+        component,
+        param: {
+            name: 'lampa_next_show_adult',
+            type: 'trigger',
+            default: false
+        },
+        field: {
+            name: 'Показывать контент 18+',
+            description: 'Включая этот параметр, вы самостоятельно несёте ответственность за просмотр и отображение данного контента.'
+        }
+    })
 }
 
 init()
