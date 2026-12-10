@@ -69,6 +69,7 @@ if (process.platform === 'win32') {
                 }
 
                 .lampa-desktop-titlebar-button {
+                    position: relative;
                     display: flex;
                     align-items: center;
                     justify-content: center;
@@ -84,10 +85,6 @@ if (process.platform === 'win32') {
                     background: transparent;
                     cursor: default;
                     -webkit-app-region: no-drag;
-                }
-
-                .lampa-desktop-titlebar-button {
-                    position: relative;
                 }
 
                 .lampa-desktop-titlebar-button:hover {
