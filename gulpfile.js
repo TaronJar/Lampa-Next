@@ -340,6 +340,51 @@ function enable_debug_mode(done){
     done()
 }
 
+
+function devColor(code, value) {
+    if (!process.stdout.isTTY || process.env.NO_COLOR) return value;
+    return '\u001b[' + code + 'm' + value + '\u001b[0m';
+}
+
+function devLog(tag, message, color) {
+    const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+    const label = devColor(color || '36;1', tag.padEnd(8));
+    console.log(devColor('90', time) + '  ' + label + ' ' + message);
+}
+
+function devTask(name, task) {
+    return async function () {
+        const started = Date.now();
+        devLog('BUILD', name + '...', '34;1');
+
+        try {
+            const result = task();
+
+            if (result && typeof result.then === 'function') {
+                await result;
+            } else if (result && typeof result.on === 'function') {
+                await finished(result, { cleanup: true });
+            }
+
+            devLog('DONE', name + ' (' + ((Date.now() - started) / 1000).toFixed(1) + 's)', '32;1');
+        } catch (error) {
+            devLog('ERROR', name + ': ' + error.message, '31;1');
+            throw error;
+        }
+    };
+}
+
+function createDevBuildPipeline() {
+    return series(
+        devTask('Core JavaScript', merge),
+        devTask('Plugins', plugins),
+        devTask('Styles (SCSS)', sass_task),
+        devTask('Languages', lang_task),
+        devTask('Web assets', sync_web),
+        devTask('Final build', build_web)
+    );
+}
+
 /**
  * преобразует путь к исходному файлу
  * @param {string} relativeSourcePath 
@@ -456,7 +501,7 @@ function dev(done) {
     function launchElectron() {
         if (stopping) return;
 
-        console.log('[Desktop] Запуск Electron...');
+        devLog('ELECTRON', 'Starting application...', '35;1');
 
         electronProcess = spawn(electronPath, ['.'], {
             cwd: process.cwd(),
@@ -465,12 +510,12 @@ function dev(done) {
         });
 
         electronProcess.on('error', error => {
-            console.error('[Desktop] Не удалось запустить Electron:', error);
+            devLog('ERROR', 'Unable to start Electron: ' + error.message, '31;1');
             electronProcess = null;
         });
 
         electronProcess.on('exit', (code, signal) => {
-            console.log('[Desktop] Electron завершил работу:', code === null ? signal : code);
+            devLog('ELECTRON', 'Process exited: ' + (code === null ? signal : code), '90');
             electronProcess = null;
 
             if (restarting && !stopping) {
@@ -490,7 +535,7 @@ function dev(done) {
 
         if (restarting) return;
 
-        console.log('[Desktop] Изменения Main/Preload. Перезапускаем Electron...');
+        devLog('RESTART', 'Main/Preload changed. Restarting Electron...', '33;1');
         restarting = true;
         electronProcess.kill();
     }
@@ -504,15 +549,15 @@ function dev(done) {
         }
 
         buildRunning = true;
-        console.log('[Desktop] Изменения Lampa. Запускаем сборку...');
+        devLog('CHANGE', 'Renderer files changed. Rebuilding...', '36;1');
 
-        series(merge, plugins, sass_task, lang_task, sync_web, build_web)(error => {
+        createDevBuildPipeline()(error => {
             buildRunning = false;
 
             if (error) {
-                console.error('[Desktop] Сборка завершилась с ошибкой. Текущее окно не перезагружаем.');
+                devLog('ERROR', 'Build failed. The current Lampa window was not reloaded.', '31;1');
             } else {
-                console.log('[Desktop] Сборка завершена. Обновляем окно Lampa.');
+                devLog('RELOAD', 'Build complete. Refreshing Lampa...', '32;1');
 
                 const reloadSignal = path.resolve(bulFolder, 'web/.desktop-reload');
                 fs.writeFileSync(reloadSignal, String(Date.now()));
@@ -540,7 +585,7 @@ function dev(done) {
     function scheduleRendererBuild(filePath) {
         if (isGeneratedRendererFile(filePath)) return;
 
-        console.log('[Desktop] Изменён файл:', filePath);
+        devLog('WATCH', filePath, '90');
         clearTimeout(rendererTimer);
         rendererTimer = setTimeout(runRendererBuild, 500);
     }
@@ -554,13 +599,13 @@ function dev(done) {
         .on('add', scheduleRendererBuild)
         .on('change', scheduleRendererBuild)
         .on('unlink', scheduleRendererBuild)
-        .on('error', error => console.error('[Desktop] Ошибка наблюдения за Lampa:', error));
+        .on('error', error => devLog('ERROR', 'Lampa watcher: ' + error.message, '31;1'));
 
     desktopWatcher
         .on('add', scheduleElectronRestart)
         .on('change', scheduleElectronRestart)
         .on('unlink', scheduleElectronRestart)
-        .on('error', error => console.error('[Desktop] Ошибка наблюдения за Desktop:', error));
+        .on('error', error => devLog('ERROR', 'Desktop watcher: ' + error.message, '31;1'));
 
     function cleanup() {
         stopping = true;
@@ -577,18 +622,24 @@ function dev(done) {
 
     process.once('exit', cleanup);
 
-    console.log('[Desktop] Выполняем первоначальную сборку...');
-    exports.build_desktop(error => {
+    console.log('');
+    console.log(devColor('36;1', '  LAMPA NEXT DESKTOP'));
+    console.log(devColor('90', '  Development environment'));
+    console.log(devColor('90', '  -----------------------------------------------'));
+    devLog('START', 'Preparing initial build...', '36;1');
+    createDevBuildPipeline()(error => {
         if (error) {
-            console.error('[Desktop] Первоначальная сборка не удалась. Electron не запущен.');
+            devLog('ERROR', 'Initial build failed. Electron was not started.', '31;1');
             done(error);
             return;
         }
 
         launchElectron();
-        console.log('[Desktop] Режим разработки запущен.');
-        console.log('[Desktop] src/, public/, plugins/ -> сборка и обновление окна.');
-        console.log('[Desktop] desktop/main/, desktop/preload/ -> перезапуск Electron.');
+        devLog('READY', 'Development mode is running.', '32;1');
+        devLog('WATCH', 'src/, public/, plugins/  -> rebuild + reload', '90');
+        devLog('WATCH', 'desktop/main/, desktop/preload/ -> Electron restart', '90');
+        console.log(devColor('90', '  -----------------------------------------------'));
+        devLog('WAIT', 'Watching for file changes...', '36;1');
         done();
     });
 }
