@@ -285,6 +285,11 @@ if (process.platform === 'win32') {
 
     const restorePointerHover = () => {
         document.documentElement.classList.remove('lampa-desktop--keyboard-nav');
+
+        const activeElement = document.activeElement;
+        if (activeElement && activeElement.matches('.lampa-desktop-titlebar-button')) {
+            activeElement.blur();
+        }
     };
 
     document.addEventListener('pointermove', restorePointerHover, true);
