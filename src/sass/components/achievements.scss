@@ -1,3 +1,5 @@
+@use "../_variables" as *;
+
 // Достижения (components/achievements.js): сводка, группы, плитки в два-три столбца (flex, без grid — старые ТВ), окно подробностей
 .achievements{
     padding-bottom: 2em;

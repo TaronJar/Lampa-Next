@@ -1,3 +1,5 @@
+@use "../_variables" as *;
+
 @keyframes marker-status-live{
     0% {
         box-shadow: 0 0 0 0 rgba(118, 230, 122, 0.7);

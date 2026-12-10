@@ -1,3 +1,5 @@
+@use "../../_variables" as *;
+
 video::-webkit-media-controls-panel-container {
     display: none !important;
 }
