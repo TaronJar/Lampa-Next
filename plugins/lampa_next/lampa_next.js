@@ -9,6 +9,7 @@ function init(){
     Lampa.SettingsApi.addComponent({
         component,
         icon,
+        first: true,
         name: 'Lampa Next'
     })
 }
