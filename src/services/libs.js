@@ -35,6 +35,11 @@ function init(){
         }
     }
 
+    // Настройки Lampa Next
+    if(window.lampaDesktop && window.lampaDesktop.isDesktop){
+        include.push('./plugins/lampa_next.js')
+    }
+
     // Плагин Engineer для отладки и тестирования
     if(window.location.hostname !== 'localhost') include.push(Utils.protocol() + Manifest.cub_domain + '/plugin/engineer')
 
