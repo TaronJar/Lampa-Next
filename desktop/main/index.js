@@ -26,7 +26,7 @@ function createWindow() {
         minHeight: 600,
         show: false,
         autoHideMenuBar: true,
-        backgroundColor: '#262829',
+        backgroundColor: '#1d1f20',
         ...(process.platform === 'win32' ? {
             titleBarStyle: 'hidden'
         } : {}),
