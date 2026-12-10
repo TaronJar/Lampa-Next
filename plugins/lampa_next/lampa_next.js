@@ -16,6 +16,17 @@ function init(){
     Lampa.SettingsApi.addParam({
         component,
         param: {
+            name: 'lampa_next_content_title',
+            type: 'title'
+        },
+        field: {
+            name: 'Контент'
+        }
+    })
+
+    Lampa.SettingsApi.addParam({
+        component,
+        param: {
             name: 'lampa_next_disable_lgbt',
             type: 'trigger',
             default: false
@@ -36,6 +47,17 @@ function init(){
         field: {
             name: 'Показывать контент 18+',
             description: 'Включая этот параметр, вы подтверждаете, что достигли 18 лет и самостоятельно несёте ответственность за просмотр данного контента.'
+        }
+    })
+
+    Lampa.SettingsApi.addParam({
+        component,
+        param: {
+            name: 'lampa_next_security_title',
+            type: 'title'
+        },
+        field: {
+            name: 'Безопасность'
         }
     })
 
