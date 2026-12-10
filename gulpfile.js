@@ -427,9 +427,12 @@ function dev(done) {
             persistent: true,
             ignoreInitial: true,
             ignored: [
-                pubFolder + 'lang',
-                filePath => filePath.indexOf(path.join(plgFolder, path.sep)) === 0 &&
-                    path.extname(filePath) === '.css'
+                filePath => path.resolve(filePath).startsWith(
+                    path.resolve(pubFolder, 'lang') + path.sep
+                ),
+                filePath => path.resolve(filePath).startsWith(
+                    path.resolve(plgFolder) + path.sep
+                ) && path.extname(filePath) === '.css'
             ],
             awaitWriteFinish: {
                 stabilityThreshold: 300,
