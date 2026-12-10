@@ -27,7 +27,7 @@
 
         @media screen and (max-width: $media_xm) {
             width: auto;
-            margin: 0 -$offset;
+            margin: 0 (-$offset);
         }
     }
 

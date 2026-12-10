@@ -224,7 +224,7 @@
             align-items: center;
 
             @media screen and (max-width: $media_xm) {
-                margin: 0 -$offset;
+                margin: 0 (-$offset);
 
                 .full-start__buttons{
                     padding: 0 $offset;

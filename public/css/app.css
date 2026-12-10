@@ -3571,7 +3571,7 @@ body.platform--netcast .card__title {
 }
 @media screen and (max-width: 480px) {
   .full-start__buttons-line {
-    margin: -1.5em;
+    margin: 0 -1.5em;
   }
   .full-start__buttons-line .full-start__buttons {
     padding: 0 1.5em;
@@ -3795,7 +3795,7 @@ body.touch-device.orientation--landscape .full-start__background {
 @media screen and (max-width: 480px) {
   .full-start-new__left {
     width: auto;
-    margin: -1.5em;
+    margin: 0 -1.5em;
   }
 }
 .full-start-new__right {
