@@ -147,6 +147,10 @@ if (process.platform === 'win32') {
                     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
                 }
 
+                html.lampa-desktop--keyboard-nav .lampa-desktop-titlebar-button:focus-visible {
+                    box-shadow: none;
+                }
+
                 .lampa-desktop-titlebar-button svg {
                     display: block;
                     width: 14px;
