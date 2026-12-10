@@ -52,7 +52,7 @@ if (process.platform === 'win32') {
                     display: flex;
                     align-items: stretch;
                     justify-content: flex-end;
-                    background: transparent;
+                    background: #262829;
                     -webkit-backdrop-filter: none;
                     backdrop-filter: none;
                     z-index: 99999;
