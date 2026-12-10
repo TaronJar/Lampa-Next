@@ -52,9 +52,9 @@ if (process.platform === 'win32') {
                     display: flex;
                     align-items: stretch;
                     justify-content: flex-end;
-                    background: rgba(38, 40, 41, 0.78);
-                    -webkit-backdrop-filter: blur(14px);
-                    backdrop-filter: blur(14px);
+                    background: transparent;
+                    -webkit-backdrop-filter: none;
+                    backdrop-filter: none;
                     z-index: 99999;
                     -webkit-app-region: drag;
                     user-select: none;
