@@ -84,8 +84,7 @@ if (process.platform === 'win32') {
                     -webkit-app-region: no-drag;
                 }
 
-                .lampa-desktop-titlebar-button:hover,
-                .lampa-desktop-titlebar-button:focus-visible {
+                .lampa-desktop-titlebar-button:hover {
                     background: #353535;
                 }
 
