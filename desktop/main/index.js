@@ -5,8 +5,71 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 let mainWindow;
+let splashWindow;
 
 const appEntry = path.resolve(__dirname, '../../build/web/index.html');
+const logoPath = path.resolve(__dirname, '../assets/logo.png');
+const splashPath = path.resolve(__dirname, '../assets/splash.png');
+
+function closeSplashWindow() {
+    if (splashWindow && !splashWindow.isDestroyed()) {
+        splashWindow.close();
+    }
+
+    splashWindow = null;
+}
+
+function createSplashWindow() {
+    if (!fs.existsSync(splashPath)) return;
+
+    splashWindow = new BrowserWindow({
+        width: 960,
+        height: 540,
+        show: false,
+        frame: false,
+        resizable: false,
+        movable: false,
+        center: true,
+        skipTaskbar: true,
+        backgroundColor: '#1d1f20',
+        ...(fs.existsSync(logoPath) ? { icon: logoPath } : {}),
+        webPreferences: {
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true
+        }
+    });
+
+    const imageUrl = require('node:url').pathToFileURL(splashPath).href;
+    const splashHtml = `<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #1d1f20; }
+        img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    </style>
+</head>
+<body><img src="${imageUrl}" alt="Lampa Next"></body>
+</html>`;
+
+    splashWindow.once('ready-to-show', () => {
+        if (splashWindow && !splashWindow.isDestroyed() && (!mainWindow || !mainWindow.isVisible())) {
+            splashWindow.show();
+        }
+    });
+
+    splashWindow.on('closed', () => {
+        splashWindow = null;
+    });
+
+    splashWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(splashHtml)).catch((error) => {
+        console.warn('[Desktop] Не удалось открыть заставку:', error);
+        closeSplashWindow();
+    });
+}
 
 function createWindow() {
     if (!fs.existsSync(appEntry)) {
@@ -27,6 +90,7 @@ function createWindow() {
         show: false,
         autoHideMenuBar: true,
         backgroundColor: '#1d1f20',
+        ...(fs.existsSync(logoPath) ? { icon: logoPath } : {}),
         ...(process.platform === 'win32' ? {
             titleBarStyle: 'hidden'
         } : {}),
@@ -51,6 +115,7 @@ function createWindow() {
     });
 
     mainWindow.once('ready-to-show', () => {
+        closeSplashWindow();
         mainWindow.show();
     });
 
@@ -188,6 +253,7 @@ app.whenReady().then(() => {
         }
     );
 
+    createSplashWindow();
     createWindow();
     watchDevelopmentBuild();
 
