@@ -155,6 +155,23 @@ if (process.platform === 'win32') {
                     stroke-linecap: round;
                     stroke-linejoin: round;
                     pointer-events: none;
+                    transform: scale(1);
+                    transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+                }
+
+                .lampa-desktop-titlebar-button:hover svg {
+                    transform: scale(1.16);
+                }
+
+                .lampa-desktop-titlebar-button:active svg {
+                    transform: scale(0.92);
+                    transition-duration: 80ms;
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .lampa-desktop-titlebar-button svg {
+                        transition: none;
+                    }
                 }
 
                 .lampa-desktop-titlebar-button--close svg {
