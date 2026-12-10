@@ -14,6 +14,21 @@ if (process.platform === 'win32') {
             style = document.createElement('style');
             style.id = 'lampa-desktop-layout';
             style.textContent = `
+                html::before {
+                    content: '';
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    right: 0;
+                    height: ${TITLE_BAR_HEIGHT}px;
+                    z-index: 9999;
+                    -webkit-app-region: drag;
+                }
+
+                html.lampa-desktop--fullscreen::before {
+                    display: none;
+                }
+
                 body {
                     top: 0 !important;
                     height: calc(100% - ${TITLE_BAR_HEIGHT}px) !important;
@@ -30,12 +45,19 @@ if (process.platform === 'win32') {
             document.documentElement.appendChild(style);
         }
 
+        const isFullscreen = Boolean(document.fullscreenElement);
+
         if (document.body) {
             document.body.classList.toggle(
                 'lampa-desktop--fullscreen',
-                Boolean(document.fullscreenElement)
+                isFullscreen
             );
         }
+
+        document.documentElement.classList.toggle(
+            'lampa-desktop--fullscreen',
+            isFullscreen
+        );
     }
 
     installDesktopLayout();
@@ -43,12 +65,7 @@ if (process.platform === 'win32') {
     document.addEventListener('DOMContentLoaded', installDesktopLayout, { once: true });
 
     document.addEventListener('fullscreenchange', () => {
-        if (!document.body) return;
-
-        document.body.classList.toggle(
-            'lampa-desktop--fullscreen',
-            Boolean(document.fullscreenElement)
-        );
+        installDesktopLayout();
     });
 }
 
