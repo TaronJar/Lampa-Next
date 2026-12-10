@@ -10,7 +10,7 @@
     "doc": "gulp doc",
     "desktop:build": "gulp build_desktop",
     "desktop": "electron .",
-    "dev": "gulp dev"
+    "dev": "gulp --silent dev"
   },
   "author": "unk",
   "license": "ISC",
