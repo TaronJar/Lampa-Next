@@ -20,6 +20,10 @@ let _blacklist = []
 let _awaits = []
 let _noload = []
 
+function isBlacklistDisabled(){
+    return Storage.get('lampa_next_disable_blacklist', false) || (window.lampa_settings && window.lampa_settings.disable_features && window.lampa_settings.disable_features.blacklist)
+}
+
 /**
  * Запуск
  */
@@ -75,7 +79,7 @@ function push(plug){
     let find = _created.find(a=>a == plug.url)
 
     if(!find && plug.status == 1){
-        if(_blacklist.find(a=>plug.url.indexOf(a) >= 0)) return Noty.show(Lang.translate('torrent_error_connect'),{time: 8000})
+        if(!isBlacklistDisabled() && _blacklist.find(a=>plug.url.indexOf(a) >= 0)) return Noty.show(Lang.translate('torrent_error_connect'),{time: 8000})
 
         _created.push(plug.url)
 
@@ -163,7 +167,7 @@ function addPluginParams(url){
 }
 
 function loadBlackList(call){
-    if(window.lampa_settings.disable_features.blacklist) return call([])
+    if(isBlacklistDisabled()) return call([])
     
     let status = new Status(2)
         status.onComplite = (res)=>{
@@ -251,17 +255,22 @@ function task(call){
             
             console.log('Plugins','load list:', puts)
 
-            black_list.push('lipp.xyz')
-            black_list.push('llpp.xyz')
-            black_list.push('scabrum.github.io')
-            black_list.push('bylampa.github.io')
-            black_list.push('tinyurl.com')
+            if(!isBlacklistDisabled()){
+                black_list.push('lipp.xyz')
+                black_list.push('llpp.xyz')
+                black_list.push('scabrum.github.io')
+                black_list.push('bylampa.github.io')
+                black_list.push('tinyurl.com')
 
-            // Stupid people :(
-            black_list.push('t.me/')
-            black_list.push('4pda.')
-            black_list.push('teletype.in')
-            black_list.push('yotube.com')
+                // Stupid people :(
+                black_list.push('t.me/')
+                black_list.push('4pda.')
+                black_list.push('teletype.in')
+                black_list.push('yotube.com')
+            }
+            else{
+                black_list = []
+            }
             
             _blacklist = black_list
 
