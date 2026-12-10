@@ -2,12 +2,14 @@
   "name": "lampa",
   "version": "0.0.1",
   "description": "Lampa",
-  "main": "index.js",
+  "main": "desktop/main/index.js",
   "scripts": {
     "start": "gulp",
     "debug": "gulp debug",
     "test": "vitest",
-    "doc": "gulp doc"
+    "doc": "gulp doc",
+    "desktop:build": "gulp build_desktop",
+    "desktop": "electron ."
   },
   "author": "unk",
   "license": "ISC",
