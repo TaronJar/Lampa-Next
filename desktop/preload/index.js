@@ -1,12 +1,41 @@
 'use strict';
 
-const { contextBridge } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
 const TITLE_BAR_HEIGHT = 32;
+const WINDOW_CONTROLS_WIDTH = 138;
+
+const desktopApi = {
+    isDesktop: true,
+    minimize: () => ipcRenderer.invoke('lampa-desktop:window-control', 'minimize'),
+    toggleMaximize: () => ipcRenderer.invoke('lampa-desktop:window-control', 'toggle-maximize'),
+    close: () => ipcRenderer.invoke('lampa-desktop:window-control', 'close'),
+    isMaximized: () => ipcRenderer.invoke('lampa-desktop:window-control', 'is-maximized'),
+    onMaximizeChange: (callback) => {
+        if (typeof callback !== 'function') return () => {};
+
+        const listener = (_event, isMaximized) => callback(Boolean(isMaximized));
+        ipcRenderer.on('lampa-desktop:maximized', listener);
+
+        return () => {
+            ipcRenderer.removeListener('lampa-desktop:maximized', listener);
+        };
+    }
+};
+
+contextBridge.exposeInMainWorld('lampaDesktop', desktopApi);
 
 if (process.platform === 'win32') {
+    const ICONS = {
+        minimize: '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 5h8" /></svg>',
+        maximize: '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7" /></svg>',
+        restore: '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1.5h5.5v5.5M7 3.5H1.5V9H7z" /></svg>',
+        close: '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="m1.5 1.5 7 7m0-7-7 7" /></svg>'
+    };
+
     function installDesktopLayout() {
-        if (!document.documentElement) return;
+        const root = document.documentElement;
+        if (!root) return;
 
         let style = document.getElementById('lampa-desktop-layout');
 
@@ -14,19 +43,75 @@ if (process.platform === 'win32') {
             style = document.createElement('style');
             style.id = 'lampa-desktop-layout';
             style.textContent = `
-                html::before {
-                    content: '';
+                .lampa-desktop-titlebar {
                     position: fixed;
                     top: 0;
                     left: 0;
                     right: 0;
                     height: ${TITLE_BAR_HEIGHT}px;
+                    display: flex;
+                    align-items: stretch;
+                    justify-content: flex-end;
                     background: #262829;
-                    z-index: 9999;
+                    z-index: 99999;
                     -webkit-app-region: drag;
+                    user-select: none;
                 }
 
-                html.lampa-desktop--fullscreen::before {
+                .lampa-desktop-titlebar-controls {
+                    display: flex;
+                    flex: 0 0 ${WINDOW_CONTROLS_WIDTH}px;
+                    width: ${WINDOW_CONTROLS_WIDTH}px;
+                    height: 100%;
+                    -webkit-app-region: no-drag;
+                }
+
+                .lampa-desktop-titlebar-button {
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    flex: 1 1 0;
+                    min-width: 0;
+                    height: 100%;
+                    margin: 0;
+                    padding: 0;
+                    border: 0;
+                    border-radius: 0;
+                    outline: none;
+                    color: #f2f2f2;
+                    background: transparent;
+                    cursor: default;
+                    -webkit-app-region: no-drag;
+                }
+
+                .lampa-desktop-titlebar-button:hover,
+                .lampa-desktop-titlebar-button:focus-visible {
+                    background: #353535;
+                }
+
+                .lampa-desktop-titlebar-button:active {
+                    background: #292929;
+                }
+
+                .lampa-desktop-titlebar-button svg {
+                    display: block;
+                    width: 10px;
+                    height: 10px;
+                    fill: none;
+                    stroke: currentColor;
+                    stroke-width: 1;
+                    stroke-linecap: square;
+                    stroke-linejoin: miter;
+                    pointer-events: none;
+                }
+
+                .lampa-desktop-titlebar-button--close svg {
+                    width: 11px;
+                    height: 11px;
+                    stroke-width: 1.1;
+                }
+
+                html.lampa-desktop--fullscreen .lampa-desktop-titlebar {
                     display: none;
                 }
 
@@ -43,33 +128,70 @@ if (process.platform === 'win32') {
                 }
             `;
 
-            document.documentElement.appendChild(style);
+            root.appendChild(style);
+        }
+
+        let titlebar = document.getElementById('lampa-desktop-titlebar');
+
+        if (!titlebar) {
+            titlebar = document.createElement('div');
+            titlebar.id = 'lampa-desktop-titlebar';
+            titlebar.className = 'lampa-desktop-titlebar';
+            titlebar.setAttribute('aria-label', 'Панель заголовка окна');
+
+            const controls = document.createElement('div');
+            controls.className = 'lampa-desktop-titlebar-controls';
+
+            const createButton = (action, label, icon, extraClass = '') => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'lampa-desktop-titlebar-button' + extraClass;
+                button.setAttribute('aria-label', label);
+                button.title = label;
+                button.innerHTML = icon;
+                button.addEventListener('click', () => {
+                    if (action === 'minimize') desktopApi.minimize();
+                    if (action === 'toggle-maximize') desktopApi.toggleMaximize();
+                    if (action === 'close') desktopApi.close();
+                });
+                return button;
+            };
+
+            controls.appendChild(createButton('minimize', 'Свернуть', ICONS.minimize));
+            const maximizeButton = createButton('toggle-maximize', 'Развернуть', ICONS.maximize);
+            maximizeButton.id = 'lampa-desktop-maximize';
+            controls.appendChild(maximizeButton);
+            controls.appendChild(createButton('close', 'Закрыть', ICONS.close, ' lampa-desktop-titlebar-button--close'));
+
+            titlebar.appendChild(controls);
+            root.appendChild(titlebar);
+
+            titlebar.addEventListener('dblclick', (event) => {
+                if (event.target === titlebar) desktopApi.toggleMaximize();
+            });
+
+            const updateMaximizeIcon = (isMaximized) => {
+                maximizeButton.innerHTML = isMaximized ? ICONS.restore : ICONS.maximize;
+                const label = isMaximized ? 'Восстановить' : 'Развернуть';
+                maximizeButton.setAttribute('aria-label', label);
+                maximizeButton.title = label;
+            };
+
+            desktopApi.isMaximized().then(updateMaximizeIcon).catch(() => {});
+            desktopApi.onMaximizeChange(updateMaximizeIcon);
         }
 
         const isFullscreen = Boolean(document.fullscreenElement);
 
         if (document.body) {
-            document.body.classList.toggle(
-                'lampa-desktop--fullscreen',
-                isFullscreen
-            );
+            document.body.classList.toggle('lampa-desktop--fullscreen', isFullscreen);
         }
 
-        document.documentElement.classList.toggle(
-            'lampa-desktop--fullscreen',
-            isFullscreen
-        );
+        root.classList.toggle('lampa-desktop--fullscreen', isFullscreen);
     }
 
     installDesktopLayout();
 
     document.addEventListener('DOMContentLoaded', installDesktopLayout, { once: true });
-
-    document.addEventListener('fullscreenchange', () => {
-        installDesktopLayout();
-    });
+    document.addEventListener('fullscreenchange', installDesktopLayout);
 }
-
-contextBridge.exposeInMainWorld('lampaDesktop', {
-    isDesktop: true
-});
