@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog } = require('electron');
+const { app, BrowserWindow, dialog, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -90,6 +90,24 @@ function watchDevelopmentBuild() {
 }
 
 app.whenReady().then(() => {
+    session.defaultSession.webRequest.onErrorOccurred(
+        { urls: ['<all_urls>'] },
+        (details) => {
+            if (
+                details.error.includes('ERR_CONNECTION_RESET') ||
+                details.error.includes('ERR_SSL') ||
+                details.error.includes('ERR_CERT')
+            ) {
+                console.warn(
+                    process.env.NO_COLOR ? '[NET ERROR]' : '\u001b[31;1m[NET ERROR]\u001b[0m',
+                    details.error,
+                    details.resourceType,
+                    details.url
+                );
+            }
+        }
+    );
+
     createWindow();
     watchDevelopmentBuild();
 

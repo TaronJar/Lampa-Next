@@ -514,7 +514,34 @@ function dev(done) {
         electronProcess = spawn(electronPath, ['.'], {
             cwd: process.cwd(),
             env: Object.assign({}, process.env, { LAMPA_DEV: '1' }),
-            stdio: 'inherit'
+            stdio: ['inherit', 'inherit', 'pipe']
+        });
+
+        let stderrBuffer = '';
+
+        const ignoredChromiumError = /^\[\d+:\d+\/[^:]+:ERROR:net\\socket\\ssl_client_socket_impl\.cc:\d+\] handshake failed; returned -1, SSL error code 1, net_error -101$/;
+
+        electronProcess.stderr.setEncoding('utf8');
+
+        electronProcess.stderr.on('data', chunk => {
+            stderrBuffer += chunk;
+
+            const lines = stderrBuffer.split(/\r?\n/);
+            stderrBuffer = lines.pop();
+
+            for (const line of lines) {
+                if (!ignoredChromiumError.test(line)) {
+                    process.stderr.write(line + '\n');
+                }
+            }
+        });
+
+        electronProcess.stderr.on('end', () => {
+            if (stderrBuffer && !ignoredChromiumError.test(stderrBuffer)) {
+                process.stderr.write(stderrBuffer);
+            }
+
+            stderrBuffer = '';
         });
 
         electronProcess.on('error', error => {
