@@ -9,7 +9,8 @@
     "test": "vitest",
     "doc": "gulp doc",
     "desktop:build": "gulp build_desktop",
-    "desktop": "electron ."
+    "desktop": "electron .",
+    "dev": "gulp dev"
   },
   "author": "unk",
   "license": "ISC",
