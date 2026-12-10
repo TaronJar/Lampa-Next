@@ -15,20 +15,11 @@
 
 Список изменений: [CHANGELOG.md](CHANGELOG.md).
 
-## Установка
-
-Требуются Node.js и npm.
-
-```bash
-git clone https://github.com/TaronJar/Lampa-Next.git
-cd Lampa-Next
-npm ci
-```
-
 ## Команды
 
 | Команда | Назначение |
 |---|---|
+| `npm install` | Установка зависимостей проекта |
 | `npm start` | Запуск веб-режима разработки |
 | `npm run dev` | Запуск Desktop в режиме разработки |
 | `npm run desktop:build` | Сборка Desktop-версии |
