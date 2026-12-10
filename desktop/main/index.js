@@ -30,7 +30,7 @@ function createWindow() {
         ...(process.platform === 'win32' ? {
             titleBarStyle: 'hidden',
             titleBarOverlay: {
-                color: '#00000000',
+                color: '#262829',
                 symbolColor: '#ffffff',
                 height: 32
             }
