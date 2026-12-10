@@ -43,7 +43,23 @@ function createWindow() {
         mainWindow = null;
     });
 
-    mainWindow.loadFile(appEntry).catch((error) => {
+    const window = mainWindow;
+    let isClosing = false;
+
+    window.once('close', () => {
+        isClosing = true;
+    });
+
+    window.loadFile(appEntry).catch((error) => {
+        const isAborted =
+            error?.code === 'ERR_ABORTED' ||
+            error?.errno === -3 ||
+            /ERR_ABORTED\s*\(-3\)/i.test(error?.message || '');
+
+        if (isClosing || isAborted || window.isDestroyed() || mainWindow !== window) {
+            return;
+        }
+
         dialog.showErrorBox(
             'Lampa Next Desktop',
             'Не удалось открыть Lampa.\n\n' + error.message
