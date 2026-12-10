@@ -52,6 +52,9 @@ function createWindow() {
 }
 
 let reloadWatcher;
+let reloadTimer;
+
+const RELOAD_DEBOUNCE_MS = 300;
 
 function watchDevelopmentBuild() {
     if (process.env.LAMPA_DEV !== '1') return;
@@ -60,16 +63,21 @@ function watchDevelopmentBuild() {
 
     try {
         // Следим за каталогом, потому что файл-сигнал создаётся после первой сборки.
+        // На Windows одно изменение может породить несколько событий fs.watch,
+        // поэтому объединяем их в один перезапуск окна.
         reloadWatcher = fs.watch(path.dirname(reloadSignal), (eventType, filename) => {
-            if (
-                filename &&
-                filename.toString() === '.desktop-reload' &&
-                mainWindow &&
-                !mainWindow.isDestroyed()
-            ) {
+            if (!filename || filename.toString() !== '.desktop-reload') return;
+
+            clearTimeout(reloadTimer);
+
+            reloadTimer = setTimeout(() => {
+                reloadTimer = null;
+
+                if (!mainWindow || mainWindow.isDestroyed()) return;
+
                 console.log('[Desktop] Новая сборка. Обновляем окно Lampa.');
                 mainWindow.webContents.reload();
-            }
+            }, RELOAD_DEBOUNCE_MS);
         });
     } catch (error) {
         console.error('[Desktop] Не удалось включить отслеживание сборки:', error);
@@ -88,6 +96,11 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+    if (reloadTimer) {
+        clearTimeout(reloadTimer);
+        reloadTimer = null;
+    }
+
     if (reloadWatcher) {
         reloadWatcher.close();
         reloadWatcher = null;
