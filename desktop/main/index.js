@@ -51,26 +51,41 @@ function createWindow() {
     });
 }
 
-// Сообщение от локального dev-процесса: сборка Lampa завершена.
-process.on('message', (message) => {
-    if (
-        message &&
-        message.type === 'lampa:reload' &&
-        mainWindow &&
-        !mainWindow.isDestroyed()
-    ) {
-        mainWindow.webContents.reload();
+let reloadWatcher;
+
+function watchDevelopmentBuild() {
+    if (process.env.LAMPA_DEV !== '1') return;
+
+    const reloadSignal = path.resolve(__dirname, '../../build/web/.desktop-reload');
+
+    try {
+        reloadWatcher = fs.watch(reloadSignal, () => {
+            if (mainWindow && !mainWindow.isDestroyed()) {
+                console.log('[Desktop] Новая сборка. Обновляем окно Lampa.');
+                mainWindow.webContents.reload();
+            }
+        });
+    } catch (error) {
+        console.error('[Desktop] Не удалось включить отслеживание сборки:', error);
     }
-});
+}
 
 app.whenReady().then(() => {
     createWindow();
+    watchDevelopmentBuild();
 
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) {
             createWindow();
         }
     });
+});
+
+app.on('before-quit', () => {
+    if (reloadWatcher) {
+        reloadWatcher.close();
+        reloadWatcher = null;
+    }
 });
 
 app.on('window-all-closed', () => {
