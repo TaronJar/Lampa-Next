@@ -21,7 +21,7 @@ if (process.platform === 'win32') {
                     left: 0;
                     right: 0;
                     height: ${TITLE_BAR_HEIGHT}px;
-                    background: #262829;
+                    background: linear-gradient(90deg, #262829 0%, #303638 55%, #262829 100%);
                     z-index: 9999;
                     -webkit-app-region: drag;
                 }
