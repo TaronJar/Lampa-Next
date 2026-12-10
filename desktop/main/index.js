@@ -51,6 +51,18 @@ function createWindow() {
     });
 }
 
+// Сообщение от локального dev-процесса: сборка Lampa завершена.
+process.on('message', (message) => {
+    if (
+        message &&
+        message.type === 'lampa:reload' &&
+        mainWindow &&
+        !mainWindow.isDestroyed()
+    ) {
+        mainWindow.webContents.reload();
+    }
+});
+
 app.whenReady().then(() => {
     createWindow();
 
