@@ -87,7 +87,7 @@ if (process.platform === 'win32') {
                     -webkit-app-region: no-drag;
                 }
 
-                .lampa-desktop-titlebar-button:hover {
+                html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:hover {
                     background: #353535;
                 }
 
@@ -117,7 +117,7 @@ if (process.platform === 'win32') {
                     transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
                 }
 
-                .lampa-desktop-titlebar-button:hover::after,
+                html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:hover::after,
                 .lampa-desktop-titlebar-button:focus-visible::after {
                     opacity: 1;
                     visibility: visible;
@@ -131,7 +131,7 @@ if (process.platform === 'win32') {
                     transform: translateY(-3px);
                 }
 
-                .lampa-desktop-titlebar-button:last-child:hover::after,
+                html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:last-child:hover::after,
                 .lampa-desktop-titlebar-button:last-child:focus-visible::after {
                     transform: translateY(0);
                 }
@@ -158,7 +158,7 @@ if (process.platform === 'win32') {
                     transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
                 }
 
-                .lampa-desktop-titlebar-button:hover svg {
+                html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:hover svg {
                     transform: scale(1.16);
                 }
 
@@ -262,4 +262,19 @@ if (process.platform === 'win32') {
 
     document.addEventListener('DOMContentLoaded', installDesktopLayout, { once: true });
     document.addEventListener('fullscreenchange', installDesktopLayout);
+
+    const keyboardNavigationKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'];
+
+    document.addEventListener('keydown', (event) => {
+        if (keyboardNavigationKeys.includes(event.key)) {
+            document.documentElement.classList.add('lampa-desktop--keyboard-nav');
+        }
+    }, true);
+
+    const restorePointerHover = () => {
+        document.documentElement.classList.remove('lampa-desktop--keyboard-nav');
+    };
+
+    document.addEventListener('pointermove', restorePointerHover, true);
+    document.addEventListener('pointerdown', restorePointerHover, true);
 }
