@@ -312,6 +312,14 @@ function sass_task(){
         .pipe(browser.reload({stream: true}))
 }
 
+// Компиляция SCSS для Electron без BrowserSync reload stream.
+function sass_task_desktop(){
+    return src(srcFolder+'/sass/*.scss')
+        .pipe(sass.sync().on('error', sass.logError))
+        .pipe(autoprefixer(['last 100 versions', '> 1%', 'ie 8', 'ie 7', 'ios 6', 'android 4'], { cascade: true }))
+        .pipe(dest(pubFolder+'/css'))
+}
+
 function uglify_task() {
     let date      = new Date();
     let full_date = date.getFullYear() + '-' +
@@ -378,7 +386,7 @@ function createDevBuildPipeline() {
     return series(
         devTask('Core JavaScript', merge),
         devTask('Plugins', plugins),
-        devTask('Styles (SCSS)', sass_task),
+        devTask('Styles (SCSS)', sass_task_desktop),
         devTask('Languages', lang_task),
         devTask('Web assets', sync_web),
         devTask('Final build', build_web)
