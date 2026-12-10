@@ -27,6 +27,14 @@ function createWindow() {
         show: false,
         autoHideMenuBar: true,
         backgroundColor: '#111111',
+        ...(process.platform === 'win32' ? {
+            titleBarStyle: 'hidden',
+            titleBarOverlay: {
+                color: '#00000000',
+                symbolColor: '#ffffff',
+                height: 32
+            }
+        } : {}),
         webPreferences: {
             preload: path.join(__dirname, '../preload/index.js'),
             contextIsolation: true,
