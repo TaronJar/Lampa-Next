@@ -84,12 +84,54 @@ if (process.platform === 'win32') {
                     -webkit-app-region: no-drag;
                 }
 
+                .lampa-desktop-titlebar-button {
+                    position: relative;
+                }
+
                 .lampa-desktop-titlebar-button:hover {
                     background: #353535;
                 }
 
                 .lampa-desktop-titlebar-button:active {
                     background: #292929;
+                }
+
+                .lampa-desktop-titlebar-button::after {
+                    content: attr(data-tooltip);
+                    position: absolute;
+                    top: calc(100% + 8px);
+                    left: 50%;
+                    z-index: 100001;
+                    padding: 7px 10px;
+                    border: 1px solid rgba(255, 255, 255, 0.07);
+                    border-radius: 7px;
+                    color: #f2f2f2;
+                    background: #353535;
+                    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+                    font: 12px/1.2 Arial, sans-serif;
+                    letter-spacing: 0;
+                    white-space: nowrap;
+                    pointer-events: none;
+                    opacity: 0;
+                    visibility: hidden;
+                    transform: translate(-50%, -3px);
+                    transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
+                }
+
+                .lampa-desktop-titlebar-button:hover::after,
+                .lampa-desktop-titlebar-button:focus-visible::after {
+                    opacity: 1;
+                    visibility: visible;
+                    transform: translate(-50%, 0);
+                    transition-delay: 350ms;
+                }
+
+                .lampa-desktop-titlebar-button:focus {
+                    outline: none;
+                }
+
+                .lampa-desktop-titlebar-button:focus-visible {
+                    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
                 }
 
                 .lampa-desktop-titlebar-button svg {
@@ -146,7 +188,7 @@ if (process.platform === 'win32') {
                 button.type = 'button';
                 button.className = 'lampa-desktop-titlebar-button' + extraClass;
                 button.setAttribute('aria-label', label);
-                button.title = label;
+                button.dataset.tooltip = label;
                 button.innerHTML = icon;
                 button.addEventListener('click', () => {
                     if (action === 'minimize') desktopApi.minimize();
@@ -173,7 +215,7 @@ if (process.platform === 'win32') {
                 maximizeButton.innerHTML = isMaximized ? ICONS.restore : ICONS.maximize;
                 const label = isMaximized ? 'Восстановить' : 'Развернуть';
                 maximizeButton.setAttribute('aria-label', label);
-                maximizeButton.title = label;
+                maximizeButton.dataset.tooltip = label;
             };
 
             desktopApi.isMaximized().then(updateMaximizeIcon).catch(() => {});
