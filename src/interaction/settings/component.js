@@ -112,6 +112,15 @@ function Component(name, component_params = {}){
 
         managerStatus = status
 
+        // При первом открытии менеджера начальный фокус выбирается после
+        // получения статуса, когда видимость кнопок уже определена.
+        if (!component_params.focus_name && typeof component_params.last_index === 'undefined') {
+            const focused = comp.find('.selector.focus, .selector.hover').first()
+            if (!focused.length || !focused.is(':visible')) {
+                last = comp.find('.selector:visible').first()[0]
+            }
+        }
+
         const isGstRunning = Boolean(status.running) && (status.serverType === 'managed-gst' || status.serverType === 'external-gst')
         const hasConflict = status.serverType === 'ordinary' || status.serverType === 'other'
         const indicatorColor = isGstRunning ? '#22c55e' : hasConflict ? '#ef4444' : '#8b8b8b'
@@ -165,6 +174,14 @@ function Component(name, component_params = {}){
 
         comp.find('[data-name="torrserver_gst_autostart"] .settings-param__name')
             .text(Lang.translate(status.autoStart ? 'settings_server_gst_autostart_enabled' : 'settings_server_gst_autostart_disabled'))
+
+        if (!component_params.focus_name && typeof component_params.last_index === 'undefined' && last) {
+            const focused = comp.find('.selector.focus, .selector.hover').first()
+            if (!focused.length || !focused.is(':visible')) {
+                Controller.collectionFocus(last, comp)
+                scrl.update($(last), true)
+            }
+        }
     }
 
     async function refreshTorrServerManager(message) {
