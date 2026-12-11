@@ -421,7 +421,7 @@ function createTorrServerManager(userDataPath, shell) {
         // используем сохранённую версию только когда SHA-256 файла совпадает.
         const currentVersion = detected.type === 'gst' && detected.version
             ? detected.version
-            : (!fileModified ? state.version : '');
+            : (state.digest && fileDigest && !fileModified ? state.version : '');
 
         return {
             installed,
