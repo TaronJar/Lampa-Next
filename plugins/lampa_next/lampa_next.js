@@ -16,13 +16,14 @@ function initCardPreview(){
             position: fixed;
             z-index: 99999;
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
+            align-items: flex-start;
             width: 310px;
-            height: 350px;
-            min-height: 350px;
-            max-height: 350px;
+            height: 190px;
+            min-height: 190px;
+            max-height: 190px;
             padding: 10px;
-            gap: 9px;
+            gap: 10px;
             box-sizing: border-box;
             color: #fff;
             background: rgba(22, 24, 28, .98);
@@ -41,9 +42,9 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__poster {
             display: block;
-            flex: 0 0 158px;
-            width: 100%;
-            height: 158px;
+            flex: 0 0 84px;
+            width: 84px;
+            height: 126px;
             object-fit: cover;
             border-radius: 9px;
             background: rgba(255,255,255,.08);
@@ -51,6 +52,7 @@ function initCardPreview(){
         .lampa-next-card-preview__content {
             min-width: 0;
             min-height: 0;
+            height: 100%;
             flex: 1;
             display: flex;
             flex-direction: column;
@@ -141,7 +143,7 @@ function initCardPreview(){
 
         const rect = posterElement.getBoundingClientRect()
         const width = preview.offsetWidth || 310
-        const height = preview.offsetHeight || 350
+        const height = preview.offsetHeight || 190
 
         // Привязываем предпросмотр к обложке, не учитывая заголовок и подписи карточки.
         const left = rect.right - width / 2
@@ -195,12 +197,34 @@ function initCardPreview(){
                     descriptionTrack.classList.add('is-scrolling')
                 }
             })
-            const backdrop = data.backdrop_path || data.backdrop || data.still_path || data.backdrop_url || ''
-            const backdropUrl = backdrop
-                ? (/^https?:\/\//i.test(backdrop) ? backdrop : 'https://image.tmdb.org/t/p/w780' + (backdrop.charAt(0) === '/' ? backdrop : '/' + backdrop))
-                : ''
-            poster.src = backdropUrl || (image && image.src && !image.src.endsWith('img_load.svg') ? image.src : '')
-            poster.style.display = poster.src ? '' : 'none'
+            const posterPath = data.poster_path || data.poster || data.poster_url || data.cover || data.img || ''
+            const backdropPath = data.backdrop_path || data.backdrop || data.still_path || data.backdrop_url || ''
+            const toImageUrl = (value, size) => {
+                if (!value || typeof value !== 'string') return ''
+                if (/^https?:\/\//i.test(value)) return value
+                if (value.charAt(0) === '/') return 'https://image.tmdb.org/t/p/' + size + value
+                return ''
+            }
+            const imageUrl = image && (
+                image.currentSrc ||
+                image.getAttribute('src') ||
+                image.getAttribute('data-src') ||
+                image.getAttribute('data-original') ||
+                ''
+            )
+            const backgroundImage = image ? (image.style.backgroundImage || getComputedStyle(image).backgroundImage || '') : ''
+            const backgroundUrl = backgroundImage.match(/url\(["']?(.*?)["']?\)/i)
+            const fallbackImage = imageUrl && !/img_load\.svg|placeholder/i.test(imageUrl)
+                ? imageUrl
+                : (backgroundUrl && backgroundUrl[1] ? backgroundUrl[1] : '')
+            poster.onload = () => { poster.style.display = '' }
+            poster.onerror = () => {
+                const fallback = fallbackImage && poster.src !== fallbackImage ? fallbackImage : ''
+                if (fallback) poster.src = fallback
+                else poster.style.display = 'none'
+            }
+            poster.style.display = 'none'
+            poster.src = toImageUrl(posterPath, 'w342') || toImageUrl(backdropPath, 'w780') || fallbackImage || ''
 
             position(card)
             preview.classList.add('is-visible')
