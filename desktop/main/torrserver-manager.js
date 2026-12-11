@@ -341,6 +341,9 @@ function createTorrServerManager(userDataPath, shell) {
         return serialize(async () => {
             const release = await getLatestRelease(true);
             await stopInternal();
+            if (await checkHealth()) {
+                throw new Error('Другой TorrServer GST уже использует порт 8090. Остановите его перед установкой или обновлением.');
+            }
             ensureDirectories();
 
             const tempPath = await downloadAndVerify(release, executablePath);
