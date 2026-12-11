@@ -17,32 +17,20 @@ function Component(name, component_params = {}){
     let managerInitialFocusPending = !component_params.focus_name && typeof component_params.last_index === 'undefined'
     let removeProgressListener = null
 
-    const TORRSERVER_LOCAL_URL = 'http://127.0.0.1:8090'
-    const TORRSERVER_CONNECTION_BACKUP = 'lampa_next_torrserver_connection_backup'
-
-    function syncTorrServerConnection(running) {
-        const backup = Storage.get(TORRSERVER_CONNECTION_BACKUP)
-
+    function syncTorrServerConnection(running, port) {
         if (running) {
-            if (!backup) {
-                Storage.set(TORRSERVER_CONNECTION_BACKUP, {
-                    url: Storage.get('torrserver_url'),
-                    urlTwo: Storage.get('torrserver_url_two'),
-                    useLink: Storage.get('torrserver_use_link')
-                })
-                Storage.set('torrserver_url_two', TORRSERVER_LOCAL_URL)
-                Storage.set('torrserver_use_link', 'two')
-            }
-
-            // GST включаем только после успешной проверки /gst/echo менеджером.
+            // Адрес GST хранится отдельно и не меняет пользовательский адрес обычного TorrServer.
+            const gstPort = Number(port) || 8091
+            Storage.set('torrserver_gts_url', 'http://127.0.0.1:' + gstPort)
             Storage.set('torrserver_gts', true)
         }
-        else if (backup) {
-            Storage.set('torrserver_url', backup.url || '')
-            Storage.set('torrserver_url_two', backup.urlTwo || '')
-            Storage.set('torrserver_use_link', backup.useLink || 'one')
-            Storage.erase(TORRSERVER_CONNECTION_BACKUP)
+        else {
+            Storage.erase('torrserver_gts_url')
+            Storage.set('torrserver_gts', false)
         }
+
+        // Удаляем резервную запись старой схемы, если она осталась после обновления.
+        Storage.erase('lampa_next_torrserver_connection_backup')
     }
 
     scrl.addSwipeDown(()=>{
@@ -219,7 +207,7 @@ function Component(name, component_params = {}){
             // ответ не должен перезаписывать его после установки/запуска.
             if (refreshId !== managerRefreshId) return
 
-            syncTorrServerConnection(Boolean(status.running))
+            syncTorrServerConnection(Boolean(status.running), status.port)
             updateTorrServerManager(status, message)
 
             if (status.installed && window.lampaDesktop.torrServerCheckUpdates) {
@@ -287,7 +275,7 @@ function Component(name, component_params = {}){
                 installSucceeded = true
 
                 const installRefreshId = ++managerRefreshId
-                syncTorrServerConnection(Boolean(result.running))
+                syncTorrServerConnection(Boolean(result.running), result.port)
                 updateTorrServerManager(result, message)
 
                 // Проверка обновлений не должна задерживать обновление основной кнопки
