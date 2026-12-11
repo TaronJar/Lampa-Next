@@ -13,6 +13,23 @@ function init(){
         name: 'Lampa Next'
     })
 
+
+    // TorrServer GST открывается вложенным разделом из настроек Lampa Next.
+    if (window.lampaDesktop && window.lampaDesktop.platform === 'win32' && window.lampaDesktop.arch === 'x64' && Lampa.SettingsApi.getComponent && Lampa.SettingsApi.getComponent('torrserver_gst')) {
+        Lampa.SettingsApi.addParam({
+            component,
+            param: {
+                name: 'lampa_next_torrserver_gst',
+                type: 'button',
+                layout: 'folder',
+                icon: `<svg width="37" height="37" viewBox="0 0 37 37" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="31" height="29" rx="4" stroke="white" stroke-width="2.5"/><path d="M10 12h17M10 19h17M10 26h9" stroke="white" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="26" r="2" fill="white"/></svg>`
+            },
+            field: {
+                name: 'TorrServer GST'
+            }
+        })
+    }
+
     Lampa.SettingsApi.addParam({
         component,
         param: {
