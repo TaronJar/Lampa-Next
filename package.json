@@ -1,6 +1,6 @@
 {
   "name": "lampa-next",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Lampa Next Desktop Application",
   "main": "desktop/main/index.js",
   "scripts": {
