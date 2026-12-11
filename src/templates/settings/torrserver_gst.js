@@ -7,6 +7,14 @@ let html = `<div>
         <div class="settings-param__descr torrserver-gst-manager__updates hide"></div>
     </div>
 
+    <div class="settings-param torrserver-gst-manager__progress hide" data-static="true">
+        <div class="settings-param__name torrserver-gst-manager__progress-title"></div>
+        <div class="torrserver-gst-manager__progress-track" style="height:8px; background:rgba(128,128,128,.25); border-radius:8px; overflow:hidden; margin:10px 0 6px;">
+            <div class="torrserver-gst-manager__progress-bar" style="height:100%; width:0%; background:#16a34a; transition:width .15s linear;"></div>
+        </div>
+        <div class="settings-param__descr torrserver-gst-manager__progress-details"></div>
+    </div>
+
     <div class="settings-param selector settings-param--button hide" data-type="button" data-name="torrserver_gst_install" data-static="true">
         <div class="settings-param__name">#{settings_server_gst_install}</div>
     </div>
