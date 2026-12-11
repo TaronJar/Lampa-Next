@@ -21,12 +21,7 @@ function Component(name, component_params = {}){
         const backup = Storage.get(TORRSERVER_CONNECTION_BACKUP)
 
         if (running) {
-            const activeUrl = Storage.get('torrserver_use_link') === 'two'
-                ? (Storage.get('torrserver_url_two') || Storage.get('torrserver_url'))
-                : (Storage.get('torrserver_url') || Storage.get('torrserver_url_two'))
-            const normalizedActiveUrl = String(activeUrl || '').replace(/\/+$/, '')
-
-            if (!backup && normalizedActiveUrl && normalizedActiveUrl !== TORRSERVER_LOCAL_URL) {
+            if (!backup) {
                 Storage.set(TORRSERVER_CONNECTION_BACKUP, {
                     url: Storage.get('torrserver_url'),
                     urlTwo: Storage.get('torrserver_url_two'),
@@ -34,13 +29,6 @@ function Component(name, component_params = {}){
                 })
                 Storage.set('torrserver_url_two', TORRSERVER_LOCAL_URL)
                 Storage.set('torrserver_use_link', 'two')
-            }
-            else if (!backup && normalizedActiveUrl === TORRSERVER_LOCAL_URL) {
-                Storage.set('torrserver_use_link', Storage.get('torrserver_use_link') || 'one')
-            }
-            else if (!backup && !normalizedActiveUrl) {
-                Storage.set('torrserver_url', TORRSERVER_LOCAL_URL)
-                Storage.set('torrserver_use_link', 'one')
             }
 
             // GST включаем только после успешной проверки /gst/echo менеджером.
