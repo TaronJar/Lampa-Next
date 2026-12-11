@@ -14,6 +14,46 @@ function Component(name, component_params = {}){
     let managerStatus = null
     let managerBusy = false
 
+    const TORRSERVER_LOCAL_URL = 'http://127.0.0.1:8090'
+    const TORRSERVER_CONNECTION_BACKUP = 'lampa_next_torrserver_connection_backup'
+
+    function syncTorrServerConnection(running) {
+        const backup = Storage.get(TORRSERVER_CONNECTION_BACKUP)
+
+        if (running) {
+            const activeUrl = Storage.get('torrserver_use_link') === 'two'
+                ? (Storage.get('torrserver_url_two') || Storage.get('torrserver_url'))
+                : (Storage.get('torrserver_url') || Storage.get('torrserver_url_two'))
+            const normalizedActiveUrl = String(activeUrl || '').replace(/\/+$/, '')
+
+            if (!backup && normalizedActiveUrl && normalizedActiveUrl !== TORRSERVER_LOCAL_URL) {
+                Storage.set(TORRSERVER_CONNECTION_BACKUP, {
+                    url: Storage.get('torrserver_url'),
+                    urlTwo: Storage.get('torrserver_url_two'),
+                    useLink: Storage.get('torrserver_use_link')
+                })
+                Storage.set('torrserver_url_two', TORRSERVER_LOCAL_URL)
+                Storage.set('torrserver_use_link', 'two')
+            }
+            else if (!backup && normalizedActiveUrl === TORRSERVER_LOCAL_URL) {
+                Storage.set('torrserver_use_link', Storage.get('torrserver_use_link') || 'one')
+            }
+            else if (!backup && !normalizedActiveUrl) {
+                Storage.set('torrserver_url', TORRSERVER_LOCAL_URL)
+                Storage.set('torrserver_use_link', 'one')
+            }
+
+            // GST включаем только после успешной проверки /gst/echo менеджером.
+            Storage.set('torrserver_gts', true)
+        }
+        else if (backup) {
+            Storage.set('torrserver_url', backup.url || '')
+            Storage.set('torrserver_url_two', backup.urlTwo || '')
+            Storage.set('torrserver_use_link', backup.useLink || 'one')
+            Storage.erase(TORRSERVER_CONNECTION_BACKUP)
+        }
+    }
+
     scrl.addSwipeDown(()=>{
         Controller.back()
     })
@@ -137,6 +177,7 @@ function Component(name, component_params = {}){
 
         try {
             const status = await window.lampaDesktop.torrServerStatus()
+            syncTorrServerConnection(Boolean(status.running))
             updateTorrServerManager(status, message)
 
             if (status.installed && window.lampaDesktop.torrServerCheckUpdates) {
