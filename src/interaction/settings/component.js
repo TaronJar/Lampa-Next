@@ -102,7 +102,11 @@ function Component(name, component_params = {}){
         if (!comp) return
 
         if (!status) {
-            if (message) comp.find('.torrserver-gst-manager__status').text(message)
+            if (message) {
+                comp.find('.torrserver-gst-manager__status-indicator')
+                    .attr('title', message)
+                    .attr('aria-label', message)
+            }
             return
         }
 
