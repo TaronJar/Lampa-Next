@@ -63,6 +63,7 @@ function getExternalPlayerArgs(executablePath, mediaUrl) {
 function registerTorrServerHandlers() {
     const handlers = {
         'lampa-desktop:torrserver-status': () => torrServerManager.status(),
+        'lampa-desktop:torrserver-check-updates': () => torrServerManager.checkUpdates(),
         'lampa-desktop:torrserver-install': () => torrServerManager.install(),
         'lampa-desktop:torrserver-start': () => torrServerManager.start(),
         'lampa-desktop:torrserver-stop': () => torrServerManager.stop(),
