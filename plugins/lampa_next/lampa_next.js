@@ -323,35 +323,54 @@ function initCardPreview(){
         }, 380)
     }
 
-    function bindSelector(elem){
-        if(elem.lampaNextPreviewBound) return
-        elem.lampaNextPreviewBound = true
+    function bindCard(card){
+        if(!card || card.lampaNextPreviewBound) return
+        card.lampaNextPreviewBound = true
 
-        // В некоторых разделах Lampa событие фокуса получает selector-обёртка,
-        // а сама карточка находится внутри неё.
-        function getSelectorCard(){
-            if(elem.classList.contains('card')) return elem
-            return (elem.closest && elem.closest('.card')) || (elem.querySelector && elem.querySelector('.card')) || null
-        }
-
-        elem.addEventListener('hover:focus', ()=>{
-            const card = getSelectorCard()
-            if(card) show(card)
-            else hide()
+        // Lampa отправляет hover:focus непосредственно на активную карточку.
+        // Обрабатываем каждую карточку отдельно, чтобы не брать первую карточку
+        // из общей selector-обёртки при навигации стрелками.
+        card.addEventListener('hover:focus', ()=>{
+            show(card)
         })
 
-        elem.addEventListener('hover:hover', ()=>{
-            const card = getSelectorCard()
-            if(card) show(card)
+        card.addEventListener('hover:hover', ()=>{
+            show(card)
         })
 
-        const card = getSelectorCard()
-        if(card && !card.lampaNextPreviewLeaveBound){
+        if(!card.lampaNextPreviewLeaveBound){
             card.lampaNextPreviewLeaveBound = true
             card.addEventListener('mouseleave', ()=>{
                 if(activeCard === card) hide()
             })
         }
+    }
+
+    function bindSelector(elem){
+        if(elem.classList.contains('card')){
+            bindCard(elem)
+            return
+        }
+        if(elem.lampaNextPreviewBound) return
+        elem.lampaNextPreviewBound = true
+
+        // Для нестандартных selector-обёрток определяем карточку по самому
+        // событию, а не через querySelector('.card'), который всегда возвращает первую.
+        function eventCard(event){
+            const target = event.target
+            return target && target.closest ? target.closest('.card') : null
+        }
+
+        elem.addEventListener('hover:focus', event=>{
+            const card = eventCard(event)
+            if(card) show(card)
+            else hide()
+        })
+
+        elem.addEventListener('hover:hover', event=>{
+            const card = eventCard(event)
+            if(card) show(card)
+        })
     }
 
     // Скрываем предпросмотр сразу при активации карточки: Lampa может оставить
@@ -364,7 +383,7 @@ function initCardPreview(){
         if(activeCard && (event.key === 'Enter' || event.key === ' ')) hide()
     }, true)
 
-    document.querySelectorAll('.selector').forEach(bindSelector)
+    document.querySelectorAll('.selector').forEach(bindSelector)\n    document.querySelectorAll('.card').forEach(bindCard)
 
     const observer = new MutationObserver(mutations=>{
         mutations.forEach(mutation=>{
