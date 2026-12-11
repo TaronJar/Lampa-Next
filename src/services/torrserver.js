@@ -24,6 +24,7 @@ function init(){
 
     Storage.listener.follow('change', function (e) {
         if (e.name == 'torrserver_url') check(e.name)
+        if (e.name == 'torrserver_gts_url') Torserver.gstCheck()
     })
 
     Settings.listener.follow('open', function (e){
