@@ -13,6 +13,7 @@ function Component(name, component_params = {}){
     let last
     let managerStatus = null
     let managerBusy = false
+    let managerRefreshId = 0
     let managerInitialFocusPending = !component_params.focus_name && typeof component_params.last_index === 'undefined'
     let removeProgressListener = null
 
@@ -197,20 +198,26 @@ function Component(name, component_params = {}){
     async function refreshTorrServerManager(message) {
         if (!window.lampaDesktop || !window.lampaDesktop.torrServerStatus) return
 
+        const refreshId = ++managerRefreshId
+
         try {
             const status = await window.lampaDesktop.torrServerStatus()
+            // Более поздний запрос уже получил актуальное состояние. Старый
+            // ответ не должен перезаписывать его после установки/запуска.
+            if (refreshId !== managerRefreshId) return
+
             syncTorrServerConnection(Boolean(status.running))
             updateTorrServerManager(status, message)
 
             if (status.installed && window.lampaDesktop.torrServerCheckUpdates) {
                 const updates = await window.lampaDesktop.torrServerCheckUpdates()
-                // Проверка обновлений асинхронная: за это время пользователь
-                // мог установить/остановить сервер. Не перезаписываем свежий
-                // статус старым snapshot, полученным до проверки обновлений.
+                if (refreshId !== managerRefreshId) return
+
                 updateTorrServerManager({ ...managerStatus, ...updates }, message)
             }
         }
         catch (error) {
+            if (refreshId !== managerRefreshId) return
             updateTorrServerManager(managerStatus, error.message || 'Не удалось получить состояние менеджера.')
         }
     }
@@ -236,6 +243,8 @@ function Component(name, component_params = {}){
             }
 
             if (name === 'torrserver_gst_install' || name === 'torrserver_gst_update') {
+                // Инвалидируем все проверки, начатые до установки.
+                managerRefreshId++
                 updateTorrServerInstallProgress({ phase: 'checking' })
                 result = await window.lampaDesktop.torrServerInstall()
                 installCompleted = true
