@@ -88,6 +88,12 @@
       "include": "build/installer.nsh"
     },
     "copyright": "Copyright © 2026 TaronJar",
-    "artifactName": "Lampa-Next-Setup-${version}.${ext}"
+    "artifactName": "Lampa-Next-Setup-${version}.${ext}",
+    "publish": {
+      "provider": "github",
+      "owner": "TaronJar",
+      "repo": "Lampa-Next",
+      "releaseType": "draft"
+    }
   }
 }
