@@ -1,5 +1,5 @@
 {
-  "name": "lampa",
+  "name": "lampa-next",
   "version": "0.0.1",
   "description": "Lampa Next Desktop Application",
   "main": "desktop/main/index.js",
