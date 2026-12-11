@@ -264,14 +264,15 @@ function Component(name, component_params = {}){
                     throw new Error('Установка завершилась без подтверждения установленного файла TorrServer GST.')
                 }
 
-                managerRefreshId++
+                const installRefreshId = ++managerRefreshId
                 syncTorrServerConnection(Boolean(result.running))
                 updateTorrServerManager(result, message)
 
-                // Проверка обновлений не должна задерживать обновление основной кнопки.
+                // Проверка обновлений не должна задерживать обновление основной кнопки
+                // или перезаписывать состояние после следующего действия пользователя.
                 if (window.lampaDesktop.torrServerCheckUpdates) {
                     window.lampaDesktop.torrServerCheckUpdates().then(updates => {
-                        if (managerStatus?.installed && comp) {
+                        if (installRefreshId === managerRefreshId && managerStatus?.installed && comp) {
                             updateTorrServerManager({ ...managerStatus, ...updates }, message)
                         }
                     }).catch(() => {})
