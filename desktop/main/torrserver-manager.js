@@ -251,7 +251,6 @@ function createTorrServerManager(userDataPath, shell) {
         }
 
         ensureDirectories();
-        const output = fs.createWriteStream(logPath, { flags: 'a' });
         const child = spawn(executablePath, [
             '--port', String(PORT),
             '--ip', HOST,
@@ -261,19 +260,17 @@ function createTorrServerManager(userDataPath, shell) {
             cwd: rootPath,
             shell: false,
             windowsHide: true,
-            stdio: ['ignore', output, output]
+            stdio: 'ignore'
         });
 
         serverProcess = child;
         child.once('error', error => {
             appendLog('Ошибка запуска процесса: ' + error.message);
             if (serverProcess === child) serverProcess = null;
-            output.end();
         });
         child.once('exit', (code, signal) => {
             appendLog(`Процесс завершён: code=${code}, signal=${signal || 'none'}`);
             if (serverProcess === child) serverProcess = null;
-            output.end();
         });
 
         if (!await waitForHealth(25000)) {
