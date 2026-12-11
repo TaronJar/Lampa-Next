@@ -296,6 +296,8 @@ export default {
     settings_server_gst_update_available: 'Доступно обновление',
     settings_server_gst_latest: 'Последняя версия',
     settings_server_gst_update_check_failed: 'Не удалось проверить обновления',
+    settings_server_gst_more: 'Дополнительно',
+    settings_server_gst_less: 'Скрыть дополнительные действия',
     settings_server_gst_progress_checking: 'Получение информации о релизе…',
     settings_server_gst_progress_preparing: 'Подготовка установки…',
     settings_server_gst_progress_downloading: 'Загрузка TorrServer GST',
