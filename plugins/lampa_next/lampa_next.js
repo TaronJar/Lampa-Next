@@ -46,7 +46,7 @@ function init(){
             },
             interface: {
                 name: 'Интерфейс',
-                description: 'Раздел для будущих улучшений внешнего вида и элементов управления.'
+                description: 'Настройки внешнего вида и элементов интерфейса Lampa Next.'
             },
             updates: {
                 name: 'Обновления',
@@ -125,6 +125,29 @@ function init(){
             description: 'Включая этот параметр, вы самостоятельно несёте ответственность за использование сторонних плагинов и возможные последствия.'
         }
     })
+    Lampa.SettingsApi.addParam({
+        component: 'lampa_next_interface',
+        param: {
+            name: 'card_focus_color',
+            type: 'select',
+            values: {
+                white: '#{settings_interface_card_focus_color_white}',
+                blue: '#{settings_interface_card_focus_color_blue}',
+                cyan: '#{settings_interface_card_focus_color_cyan}',
+                purple: '#{settings_interface_card_focus_color_purple}',
+                green: '#{settings_interface_card_focus_color_green}',
+                orange: '#{settings_interface_card_focus_color_orange}',
+                pink: '#{settings_interface_card_focus_color_pink}',
+                red: '#{settings_interface_card_focus_color_red}'
+            },
+            default: 'white'
+        },
+        field: {
+            name: 'Цвет обводки карточек',
+            description: 'Выберите цвет рамки у карточки при наведении или фокусе.'
+        }
+    })
+
 }
 
 init()
