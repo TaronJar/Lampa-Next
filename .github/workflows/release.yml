@@ -30,8 +30,10 @@ jobs:
 
       - name: Validate version and extract release notes
         shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          $tag = "${{ github.ref_name }}"
+          $tag = $env:RELEASE_TAG
           if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+)$') {
             throw "Invalid release tag: $tag. Expected vX.Y.Z."
           }
@@ -54,7 +56,7 @@ jobs:
             throw "CHANGELOG.md section for version $version is empty."
           }
 
-          $encoding = New-Object System.Text.UTF8Encoding($false)
+          $encoding = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE\release-notes.md", $notes.Trim(), $encoding)
 
       - name: Build installer and update metadata
@@ -63,6 +65,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Add CHANGELOG notes to draft release
-        run: gh release edit "${{ github.ref_name }}" --title "Lampa Next ${{ github.ref_name }}" --notes-file release-notes.md
+        run: gh release edit "$env:RELEASE_TAG" --title "Lampa Next $env:RELEASE_TAG" --notes-file release-notes.md
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
