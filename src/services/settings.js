@@ -27,8 +27,28 @@ function init(){
     }
 
     applyCardFocusColor(Storage.get('card_focus_color', 'white'))
+
+    const applyTitlebarColor = (value)=>{
+        const colors = {
+            blue: '#17365d',
+            cyan: '#16434a',
+            purple: '#38234f',
+            green: '#1f4935',
+            orange: '#51351d',
+            pink: '#512b42',
+            red: '#512326'
+        }
+
+        const color = value === 'transparent' ? 'transparent' : (colors[value] || '#1d1f20')
+        document.documentElement.style.setProperty('--lampa-desktop-titlebar-color', color)
+    }
+
+    if (window.lampaDesktop && window.lampaDesktop.platform === 'win32') {
+        applyTitlebarColor(Storage.get('titlebar_color', 'default'))
+    }
     Storage.listener.follow('change', (e)=>{
         if(e.name === 'card_focus_color') applyCardFocusColor(e.value)
+        if(e.name === 'titlebar_color' && window.lampaDesktop && window.lampaDesktop.platform === 'win32') applyTitlebarColor(e.value)
     })
 
     Settings.listener.follow('open', function (e){
