@@ -41,16 +41,16 @@ function Component(name, component_params = {}){
 
         managerStatus = status
 
-        let state = !status.installed
-            ? Lang.translate('settings_server_gst_state_missing')
-            : status.serverType === 'managed-gst'
-                ? Lang.translate('settings_server_gst_state_managed')
-                : status.serverType === 'external-gst'
-                    ? Lang.translate('settings_server_gst_state_external')
-                    : status.serverType === 'ordinary'
-                        ? Lang.translate('settings_server_gst_state_ordinary')
-                        : status.serverType === 'other'
-                            ? Lang.translate('settings_server_gst_state_conflict')
+        let state = status.serverType === 'managed-gst'
+            ? Lang.translate('settings_server_gst_state_managed')
+            : status.serverType === 'external-gst'
+                ? Lang.translate('settings_server_gst_state_external')
+                : status.serverType === 'ordinary'
+                    ? Lang.translate('settings_server_gst_state_ordinary')
+                    : status.serverType === 'other'
+                        ? Lang.translate('settings_server_gst_state_conflict')
+                        : !status.installed
+                            ? Lang.translate('settings_server_gst_state_missing')
                             : Lang.translate('settings_server_gst_state_stopped')
 
         let details = Lang.translate('settings_server_gst_state') + ': ' + state
