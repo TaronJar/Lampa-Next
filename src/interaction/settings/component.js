@@ -77,40 +77,12 @@ function Component(name, component_params = {}){
         comp.find('[data-name="torrserver_gst_restart"]').toggleClass('hide', !status.installed || !status.managedProcess)
         comp.find('[data-name="torrserver_gst_update"]').toggleClass('hide', !status.installed || !status.updateAvailable || status.serverType !== 'none')
         comp.find('[data-name="torrserver_gst_autostart"]').toggleClass('hide', !status.installed)
-        comp.find('[data-name="torrserver_gst_connect"]').toggleClass('hide', !status.gstAvailable)
         comp.find('[data-name="torrserver_gst_folder"]').toggleClass('hide', !status.installed)
         comp.find('[data-name="torrserver_gst_logs"]').toggleClass('hide', !status.installed)
         comp.find('[data-name="torrserver_gst_uninstall"]').toggleClass('hide', !status.installed)
 
         comp.find('[data-name="torrserver_gst_autostart"] .settings-param__name')
             .text(Lang.translate(status.autoStart ? 'settings_server_gst_autostart_enabled' : 'settings_server_gst_autostart_disabled'))
-    }
-
-    function connectLocalTorrServer() {
-        const localUrl = 'http://127.0.0.1:8090'
-        const one = Storage.get('torrserver_url', '')
-        const two = Storage.get('torrserver_url_two', '')
-        const isLocal = value => /^https?:\/\/(127\.0\.0\.1|localhost)(:8090)?\/?$/i.test(value || '')
-
-        let target = ''
-
-        if (!one || isLocal(one)) {
-            Storage.set('torrserver_url', localUrl)
-            target = 'one'
-        }
-        else if (!two || isLocal(two)) {
-            Storage.set('torrserver_url_two', localUrl)
-            target = 'two'
-        }
-
-        if (!target) {
-            return 'Оба адреса TorrServer уже заняты. Освободите один адрес, чтобы подключить локальный сервер.'
-        }
-
-        Storage.set('torrserver_use_link', target)
-        Storage.set('torrserver_gts', true)
-
-        return 'Локальный TorrServer подключён, транскодирование включено.'
     }
 
     async function refreshTorrServerManager(message) {
@@ -145,18 +117,11 @@ function Component(name, component_params = {}){
             else if (name === 'torrserver_gst_check') result = await window.lampaDesktop.torrServerStatus()
             else if (name === 'torrserver_gst_update') result = await window.lampaDesktop.torrServerInstall()
             else if (name === 'torrserver_gst_autostart') result = await window.lampaDesktop.torrServerAutoStart(!managerStatus?.autoStart)
-            else if (name === 'torrserver_gst_connect') {
-                message = connectLocalTorrServer()
-                result = await window.lampaDesktop.torrServerStatus()
-            }
             else if (name === 'torrserver_gst_folder') result = await window.lampaDesktop.torrServerOpenFolder()
             else if (name === 'torrserver_gst_logs') result = await window.lampaDesktop.torrServerOpenLogs()
             else if (name === 'torrserver_gst_uninstall') result = await window.lampaDesktop.torrServerUninstall()
 
             if (result && typeof result.installed === 'boolean') {
-                if (result.gstAvailable && (name === 'torrserver_gst_install' || name === 'torrserver_gst_update' || name === 'torrserver_gst_start')) {
-                    message = connectLocalTorrServer()
-                }
                 updateTorrServerManager(result, message)
             }
             else {
