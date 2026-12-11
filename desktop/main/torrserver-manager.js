@@ -381,18 +381,6 @@ function createTorrServerManager(userDataPath, shell) {
     async function status() {
         const state = readState();
         const installed = fs.existsSync(executablePath);
-        let latestVersion = '';
-        let updateAvailable = false;
-        let updateError = '';
-
-        try {
-            const latest = await getLatestRelease();
-            latestVersion = latest.version;
-            updateAvailable = installed && state.version !== latest.version;
-        } catch (error) {
-            updateError = error.message;
-        }
-
         const detected = await detectServer();
         const managedProcess = Boolean(serverProcess && serverProcess.exitCode === null);
         const serverType = detected.type === 'gst'
@@ -409,14 +397,35 @@ function createTorrServerManager(userDataPath, shell) {
             managedProcess,
             managedRunning: managedProcess && detected.type === 'gst',
             version: state.version || '',
-            latestVersion,
-            updateAvailable,
+            latestVersion: '',
+            updateAvailable: false,
+            updatesChecked: false,
             autoStart: state.autoStart,
             port: PORT,
             directory: rootPath,
             logPath,
-            updateError
+            updateError: ''
         };
+    }
+
+    async function checkUpdates() {
+        const state = readState();
+        try {
+            const latest = await getLatestRelease(true);
+            return {
+                latestVersion: latest.version,
+                updateAvailable: fs.existsSync(executablePath) && state.version !== latest.version,
+                updatesChecked: true,
+                updateError: ''
+            };
+        } catch (error) {
+            return {
+                latestVersion: '',
+                updateAvailable: false,
+                updatesChecked: true,
+                updateError: error.message
+            };
+        }
     }
 
     async function install() {
@@ -538,6 +547,7 @@ function createTorrServerManager(userDataPath, shell) {
 
     return {
         status,
+        checkUpdates,
         install,
         start,
         stop,
