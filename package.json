@@ -47,7 +47,8 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "regenerator-runtime": "^0.14.1"
+    "regenerator-runtime": "^0.14.1",
+    "electron-updater": "^6.8.11"
   },
   "overrides": {
     "ws": "8.23.2",
