@@ -271,7 +271,7 @@ function createTorrServerManager(userDataPath, shell) {
     }
 
     async function enableDefaultAviTranscoding() {
-        const response = await requestEndpoint('/gst/settings', 5000);
+        const response = await requestEndpoint('/gst/settings', 5000, 64 * 1024);
         if (!response.reachable) {
             throw new Error('Не удалось получить настройки GStreamer после запуска TorrServer GST.');
         }
@@ -293,13 +293,13 @@ function createTorrServerManager(userDataPath, shell) {
         });
     }
 
-    function requestEndpoint(endpoint, timeout = 1200) {
+    function requestEndpoint(endpoint, timeout = 1200, maxBodyLength = 256) {
         return new Promise(resolve => {
             const request = http.get(`http://${HOST}:${PORT}${endpoint}`, response => {
                 let body = '';
                 response.setEncoding('utf8');
                 response.on('data', chunk => {
-                    if (body.length < 256) body += chunk;
+                    if (body.length < maxBodyLength) body += chunk.slice(0, maxBodyLength - body.length);
                 });
                 response.on('end', () => {
                     resolve({
