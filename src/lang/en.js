@@ -1476,6 +1476,7 @@ export default {
     settings_server_gst_version: 'Version',
     settings_server_gst_update_available: 'Update available',
     settings_server_gst_latest: 'Latest version',
+    settings_server_gst_update_check_failed: 'Could not check for updates',
     settings_server_gst_autostart_enabled: 'Auto-start: enabled',
     settings_server_gst_autostart_disabled: 'Auto-start: disabled',
     settings_server_gst_manager: 'TorrServer GST Manager',
