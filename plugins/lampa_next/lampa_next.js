@@ -108,15 +108,21 @@ function initCardPreview(){
         preview.classList.remove('is-visible')
     }
 
+    function getPoster(card){
+        return card && (card.querySelector('.card__view') || card.querySelector('.card__img') || card)
+    }
+
     function position(card){
         if(!card || !card.isConnected) return
 
-        const rect = card.getBoundingClientRect()
+        const posterElement = getPoster(card)
+        if(!posterElement || !posterElement.isConnected) return
+
+        const rect = posterElement.getBoundingClientRect()
         const width = preview.offsetWidth || 350
         const height = preview.offsetHeight || 176
 
-        // Координаты всегда рассчитываются от самой карточки:
-        // правый нижний угол карточки находится в центре окна предпросмотра.
+        // Привязываем предпросмотр к обложке, не учитывая заголовок и подписи карточки.
         const left = rect.right - width / 2
         const top = rect.bottom - height / 2
 
@@ -210,7 +216,12 @@ function initCardPreview(){
                 return
             }
 
-            const rect = activeCard.getBoundingClientRect()
+            const posterElement = getPoster(activeCard)
+            if(!posterElement) {
+                hide()
+                return
+            }
+            const rect = posterElement.getBoundingClientRect()
             const outside = rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth
             if(outside) {
                 preview.classList.remove('is-visible')
