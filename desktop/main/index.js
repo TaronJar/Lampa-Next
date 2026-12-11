@@ -42,7 +42,7 @@ function isTrustedMainFrame(event) {
     );
 }
 
-function getExternalPlayerMediaUrl(rawUrl) {
+function getExternalPlayerMediaUrl(rawUrl, rawFileName) {
     const parsedUrl = new URL(rawUrl);
 
     // GST HLS нужен встроенному плееру Lampa, но внешние плееры
@@ -53,10 +53,19 @@ function getExternalPlayerMediaUrl(rawUrl) {
     const fileIndex = parsedUrl.searchParams.get('index');
     if (fileIndex === null || !/^\d+$/.test(fileIndex)) return parsedUrl.href;
 
-    return new URL(
-        `/play/${gstPlaylistMatch[1]}/${fileIndex}`,
-        parsedUrl.origin
-    ).href;
+    const fileName = typeof rawFileName === 'string'
+        ? rawFileName.replace(/\\/g, '/').split('/').pop().trim()
+        : '';
+
+    if (!fileName) {
+        return new URL(`/play/${gstPlaylistMatch[1]}/${fileIndex}`, parsedUrl.origin).href;
+    }
+
+    const streamUrl = new URL(`/stream/${encodeURIComponent(fileName)}`, parsedUrl.origin);
+    streamUrl.searchParams.set('link', gstPlaylistMatch[1]);
+    streamUrl.searchParams.set('index', fileIndex);
+    streamUrl.searchParams.set('play', '');
+    return streamUrl.href;
 }
 
 function getExternalPlayerArgs(executablePath, mediaUrl) {
@@ -152,7 +161,7 @@ function registerExternalPlayerHandlers() {
         }
     });
 
-    ipcMain.handle('lampa-desktop:play-external', async (event, rawUrl) => {
+    ipcMain.handle('lampa-desktop:play-external', async (event, rawUrl, rawFileName) => {
         if (!isTrustedMainFrame(event)) {
             return { ok: false, message: 'Запрос запуска плеера отклонён.' };
         }
@@ -168,7 +177,7 @@ function registerExternalPlayerHandlers() {
             if (!['http:', 'https:', 'rtsp:', 'rtmp:', 'udp:'].includes(parsedUrl.protocol)) {
                 return { ok: false, message: 'Тип ссылки на видео не поддерживается.' };
             }
-            mediaUrl = getExternalPlayerMediaUrl(parsedUrl.href);
+            mediaUrl = getExternalPlayerMediaUrl(parsedUrl.href, rawFileName);
         } catch (error) {
             return { ok: false, message: 'Некорректная ссылка на видео.' };
         }
