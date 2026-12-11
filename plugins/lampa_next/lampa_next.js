@@ -133,7 +133,6 @@ function init(){
                 type: 'select',
                 values: {
                     default: 'Стандартный',
-                    transparent: 'Прозрачный',
                     blue: '#{settings_interface_card_focus_color_blue}',
                     cyan: '#{settings_interface_card_focus_color_cyan}',
                     purple: '#{settings_interface_card_focus_color_purple}',
