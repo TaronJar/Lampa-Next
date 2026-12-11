@@ -2,41 +2,123 @@
 
 const { autoUpdater } = require('electron-updater');
 
-module.exports = function initializeAppUpdater({ app, dialog, getWindow }) {
-    if (!app.isPackaged || process.platform !== 'win32') return;
+module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrustedMainFrame }) {
+    const state = {
+        currentVersion: app.getVersion(),
+        status: 'idle',
+        availableVersion: null,
+        progress: 0,
+        error: null
+    };
 
-    autoUpdater.autoDownload = false;
-    autoUpdater.autoInstallOnAppQuit = false;
-
+    let checkInProgress = false;
     let downloadInProgress = false;
-    let downloadErrorShown = false;
 
-    function showMessage(options) {
-        const window = getWindow();
-
-        if (window && !window.isDestroyed()) {
-            return dialog.showMessageBox(window, options);
-        }
-
-        return dialog.showMessageBox(options);
+    function getState() {
+        return { ...state };
     }
 
-    autoUpdater.on('update-available', async (info) => {
-        const version = info?.version || 'новая версия';
-        const result = await showMessage({
-            type: 'info',
-            title: 'Доступно обновление Lampa Next',
-            message: 'Доступна новая версия Lampa Next: ' + version,
-            detail: 'Текущая версия: ' + app.getVersion() + '\nОбновление будет установлено после перезапуска приложения.',
-            buttons: ['Скачать обновление', 'Позже'],
-            defaultId: 0,
-            cancelId: 1
+    function publishState() {
+        const window = getWindow();
+        if (window && !window.isDestroyed()) {
+            window.webContents.send('lampa-desktop:app-updater-state', getState());
+        }
+    }
+
+    function setState(patch) {
+        Object.assign(state, patch);
+        publishState();
+    }
+
+    if (app.isPackaged && process.platform === 'win32') {
+        autoUpdater.autoDownload = false;
+        autoUpdater.autoInstallOnAppQuit = false;
+
+        autoUpdater.on('checking-for-update', () => {
+            setState({ status: 'checking', error: null });
         });
 
-        if (result.response !== 0 || downloadInProgress) return;
+        autoUpdater.on('update-available', (info) => {
+            setState({
+                status: 'available',
+                availableVersion: info?.version || null,
+                progress: 0,
+                error: null
+            });
+        });
+
+        autoUpdater.on('update-not-available', () => {
+            setState({
+                status: 'current',
+                availableVersion: null,
+                progress: 0,
+                error: null
+            });
+        });
+
+        autoUpdater.on('download-progress', (progress) => {
+            const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
+            setState({ status: 'downloading', progress: percent, error: null });
+
+            const window = getWindow();
+            if (window && !window.isDestroyed()) {
+                window.setProgressBar(percent / 100);
+            }
+        });
+
+        autoUpdater.on('update-downloaded', (info) => {
+            downloadInProgress = false;
+            const window = getWindow();
+            if (window && !window.isDestroyed()) window.setProgressBar(-1);
+
+            setState({
+                status: 'downloaded',
+                availableVersion: info?.version || state.availableVersion,
+                progress: 100,
+                error: null
+            });
+        });
+
+        autoUpdater.on('error', (error) => {
+            checkInProgress = false;
+            downloadInProgress = false;
+            const window = getWindow();
+            if (window && !window.isDestroyed()) window.setProgressBar(-1);
+
+            console.warn('[Updater] Ошибка обновления:', error);
+            setState({
+                status: 'error',
+                error: error?.message || 'Не удалось выполнить операцию обновления.'
+            });
+        });
+    } else {
+        state.status = 'unsupported';
+    }
+
+    async function checkForUpdates() {
+        if (!app.isPackaged || process.platform !== 'win32') return getState();
+        if (checkInProgress || downloadInProgress || state.status === 'downloaded') return getState();
+
+        checkInProgress = true;
+        setState({ status: 'checking', error: null });
+
+        try {
+            await autoUpdater.checkForUpdates();
+        } catch (error) {
+            setState({ status: 'error', error: error?.message || 'Не удалось проверить обновления.' });
+        } finally {
+            checkInProgress = false;
+        }
+
+        return getState();
+    }
+
+    async function downloadUpdate() {
+        if (!app.isPackaged || process.platform !== 'win32') return getState();
+        if (downloadInProgress || state.status !== 'available') return getState();
 
         downloadInProgress = true;
-        downloadErrorShown = false;
+        setState({ status: 'downloading', progress: 0, error: null });
 
         try {
             await autoUpdater.downloadUpdate();
@@ -44,59 +126,48 @@ module.exports = function initializeAppUpdater({ app, dialog, getWindow }) {
             downloadInProgress = false;
             const window = getWindow();
             if (window && !window.isDestroyed()) window.setProgressBar(-1);
-            if (!downloadErrorShown) {
-                downloadErrorShown = true;
-                console.error('[Updater] Не удалось скачать обновление:', error);
-                await showMessage({
-                    type: 'error',
-                    title: 'Ошибка обновления',
-                    message: 'Не удалось скачать обновление Lampa Next.',
-                    detail: error?.message || 'Неизвестная ошибка',
-                    buttons: ['Закрыть']
-                });
-            }
+            setState({ status: 'error', error: error?.message || 'Не удалось скачать обновление.' });
         }
+
+        return getState();
+    }
+
+    function installUpdate() {
+        if (state.status !== 'downloaded') return getState();
+
+        // Установка начинается только по отдельному действию пользователя.
+        autoUpdater.quitAndInstall(false, true);
+        return getState();
+    }
+
+    ipcMain.handle('lampa-desktop:app-updater-state', (event) => {
+        if (!isTrustedMainFrame(event)) return null;
+        return getState();
     });
 
-    autoUpdater.on('download-progress', (progress) => {
-        const window = getWindow();
-        if (window && !window.isDestroyed()) {
-            window.setProgressBar(Math.max(0, Math.min(1, progress.percent / 100)));
-        }
+    ipcMain.handle('lampa-desktop:app-updater-check', async (event) => {
+        if (!isTrustedMainFrame(event)) return null;
+        return checkForUpdates();
     });
 
-    autoUpdater.on('update-downloaded', async (info) => {
-        downloadInProgress = false;
-
-        const window = getWindow();
-        if (window && !window.isDestroyed()) window.setProgressBar(-1);
-
-        autoUpdater.autoInstallOnAppQuit = true;
-
-        const version = info?.version || 'новая версия';
-        const result = await showMessage({
-            type: 'info',
-            title: 'Обновление загружено',
-            message: 'Lampa Next ' + version + ' готова к установке.',
-            detail: 'Если выбрать «Позже», обновление установится автоматически при следующем закрытии приложения.',
-            buttons: ['Перезапустить сейчас', 'Позже'],
-            defaultId: 0,
-            cancelId: 1
-        });
-
-        if (result.response === 0) {
-            autoUpdater.quitAndInstall(false, true);
-        }
+    ipcMain.handle('lampa-desktop:app-updater-download', async (event) => {
+        if (!isTrustedMainFrame(event)) return null;
+        return downloadUpdate();
     });
 
-    autoUpdater.on('error', (error) => {
-        console.warn('[Updater] Ошибка проверки обновлений:', error);
+    ipcMain.handle('lampa-desktop:app-updater-install', (event) => {
+        if (!isTrustedMainFrame(event)) return null;
+        return installUpdate();
     });
 
-    // Проверяем только установленную сборку. В режиме разработки релизы не проверяются.
-    setTimeout(() => {
-        autoUpdater.checkForUpdates().catch((error) => {
-            console.warn('[Updater] Не удалось проверить обновления:', error);
-        });
-    }, 8000);
+    // Тихая проверка после запуска. Никаких окон, скачивания или установки без выбора пользователя.
+    if (app.isPackaged && process.platform === 'win32') {
+        setTimeout(() => {
+            checkForUpdates().catch((error) => {
+                console.warn('[Updater] Не удалось проверить обновления:', error);
+            });
+        }, 8000);
+    }
+
+    return { getState };
 };
