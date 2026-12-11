@@ -10,8 +10,3 @@
     background: $bg_color url(../img/welcome.jpg) no-repeat 50% 50%;
     background-size: cover;
 }
-
-html.lampa-desktop:not(.lampa-desktop--fullscreen) .welcome {
-    top: -32px;
-    bottom: -32px;
-}
