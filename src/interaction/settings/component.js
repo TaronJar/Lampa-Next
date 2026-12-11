@@ -138,7 +138,9 @@ function Component(name, component_params = {}){
             updates = Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
         }
 
-        comp.find('.torrserver-gst-manager__updates').text(updates).toggleClass('hide', !updates)
+        // Обновляем только текст: высота строки версии зарезервирована в шаблоне,
+        // поэтому список настроек и позиция фокуса не смещаются.
+        comp.find('.torrserver-gst-manager__updates').text(updates)
         const canManage = status.serverType === 'none' || status.serverType === 'managed-gst'
         const primary = !status.installed
             ? 'settings_server_gst_install'
