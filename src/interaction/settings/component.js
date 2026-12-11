@@ -333,7 +333,7 @@ function Component(name, component_params = {}){
         if (!event || typeof event.name !== 'string') return
 
         if (event.name === 'lampa_next_torrserver_gst' && name === 'lampa_next') {
-            if (component_params.onNavigate) component_params.onNavigate('torrserver_gst', 'torrserver_gst_primary')
+            if (component_params.onNavigate) component_params.onNavigate('torrserver_gst', 'lampa_next_torrserver_gst')
             return
         }
 
