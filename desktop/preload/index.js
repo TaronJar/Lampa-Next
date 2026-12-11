@@ -38,6 +38,14 @@ const desktopApi = {
     appUpdaterCheck: () => ipcRenderer.invoke('lampa-desktop:app-updater-check'),
     appUpdaterDownload: () => ipcRenderer.invoke('lampa-desktop:app-updater-download'),
     appUpdaterInstall: () => ipcRenderer.invoke('lampa-desktop:app-updater-install'),
+    onAppUpdateAvailable: (callback) => {
+        if (typeof callback !== 'function') return () => {};
+
+        const listener = (_event, info) => callback(info);
+        ipcRenderer.on('lampa-desktop:app-update-available', listener);
+
+        return () => ipcRenderer.removeListener('lampa-desktop:app-update-available', listener);
+    },
     onAppUpdaterState: (callback) => {
         if (typeof callback !== 'function') return () => {};
 
@@ -68,6 +76,52 @@ if (process.platform === 'win32') {
         close: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>'
     };
 
+    let updateToastTimer = null;
+    let lastToastVersion = '';
+
+    function showUpdateToast(info) {
+        const version = info && typeof info.version === 'string' ? info.version : '';
+        if (!version || version === lastToastVersion) return;
+        lastToastVersion = version;
+
+        const show = () => {
+            if (!document.body) return;
+
+            let toast = document.getElementById('lampa-desktop-update-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'lampa-desktop-update-toast';
+                toast.className = 'lampa-desktop-update-toast';
+                toast.setAttribute('role', 'status');
+                toast.setAttribute('aria-live', 'polite');
+
+                const title = document.createElement('span');
+                title.className = 'lampa-desktop-update-toast__title';
+                title.textContent = 'Доступно новое обновление';
+
+                const detail = document.createElement('span');
+                detail.className = 'lampa-desktop-update-toast__version';
+                detail.dataset.role = 'version';
+
+                toast.appendChild(title);
+                toast.appendChild(detail);
+                document.body.appendChild(toast);
+            }
+
+            toast.querySelector('[data-role="version"]').textContent = 'Lampa Next ' + version;
+            toast.classList.remove('is-visible');
+            requestAnimationFrame(() => toast.classList.add('is-visible'));
+
+            clearTimeout(updateToastTimer);
+            updateToastTimer = setTimeout(() => {
+                toast.classList.remove('is-visible');
+            }, 6500);
+        };
+
+        if (document.body) show();
+        else document.addEventListener('DOMContentLoaded', show, { once: true });
+    }
+
     function installDesktopLayout() {
         const root = document.documentElement;
         if (!root) return;
@@ -79,6 +133,51 @@ if (process.platform === 'win32') {
             style = document.createElement('style');
             style.id = 'lampa-desktop-layout';
             style.textContent = `
+                .lampa-desktop-update-toast {
+                    position: fixed;
+                    top: 48px;
+                    right: 18px;
+                    z-index: 100000;
+                    width: min(340px, calc(100vw - 36px));
+                    box-sizing: border-box;
+                    padding: 13px 16px;
+                    border: 1px solid rgba(255, 255, 255, 0.1);
+                    border-left: 3px solid #72a7ff;
+                    border-radius: 8px;
+                    color: #f4f5f6;
+                    background: rgba(35, 38, 41, 0.97);
+                    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+                    font: 13px/1.4 "Segoe UI", sans-serif;
+                    opacity: 0;
+                    visibility: hidden;
+                    transform: translate3d(12px, -5px, 0);
+                    transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
+                    pointer-events: none;
+                }
+
+                .lampa-desktop-update-toast.is-visible {
+                    opacity: 1;
+                    visibility: visible;
+                    transform: translate3d(0, 0, 0);
+                }
+
+                .lampa-desktop-update-toast__title {
+                    display: block;
+                    margin-bottom: 2px;
+                    font-weight: 600;
+                }
+
+                .lampa-desktop-update-toast__version {
+                    color: rgba(244, 245, 246, 0.72);
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .lampa-desktop-update-toast {
+                        transition: none;
+                        transform: none;
+                    }
+                }
+
                 .lampa-desktop-titlebar {
                     position: fixed;
                     top: 0;
@@ -305,6 +404,8 @@ if (process.platform === 'win32') {
 
         root.classList.toggle('lampa-desktop--fullscreen', isFullscreen);
     }
+
+    desktopApi.onAppUpdateAvailable(showUpdateToast);
 
     installDesktopLayout();
 
