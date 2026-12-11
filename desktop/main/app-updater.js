@@ -1,5 +1,8 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
+const { Notification } = require('electron');
 const { autoUpdater } = require('electron-updater');
 
 module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrustedMainFrame }) {
@@ -30,6 +33,43 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
         publishState();
     }
 
+    function notifyUpdateAvailable(version) {
+        if (!version || !Notification.isSupported()) return;
+
+        const notificationPath = path.join(app.getPath('userData'), 'app-update-notification.json');
+        let lastNotifiedVersion = '';
+
+        try {
+            const saved = JSON.parse(fs.readFileSync(notificationPath, 'utf8'));
+            if (typeof saved.version === 'string') lastNotifiedVersion = saved.version;
+        } catch (error) {
+            // Уведомление ещё не показывалось.
+        }
+
+        if (lastNotifiedVersion === version) return;
+
+        try {
+            const notification = new Notification({
+                title: 'Доступно обновление Lampa Next',
+                body: 'Вышла версия ' + version + '. Откройте настройки приложения и перейдите в раздел «Обновления», чтобы скачать её.'
+            });
+
+            notification.on('click', () => {
+                const window = getWindow();
+                if (!window || window.isDestroyed()) return;
+
+                if (window.isMinimized()) window.restore();
+                window.show();
+                window.focus();
+            });
+
+            notification.show();
+            fs.writeFileSync(notificationPath, JSON.stringify({ version }), 'utf8');
+        } catch (error) {
+            console.warn('[Updater] Не удалось показать уведомление об обновлении:', error);
+        }
+    }
+
     if (app.isPackaged && process.platform === 'win32') {
         autoUpdater.autoDownload = false;
         autoUpdater.autoInstallOnAppQuit = false;
@@ -39,6 +79,7 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
         });
 
         autoUpdater.on('update-available', (info) => {
+            notifyUpdateAvailable(info?.version);
             setState({
                 status: 'available',
                 availableVersion: info?.version || null,
