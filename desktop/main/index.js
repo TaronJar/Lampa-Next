@@ -4,6 +4,7 @@ const { app, BrowserWindow, dialog, ipcMain, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const createTorrServerManager = require('./torrserver-manager');
+const initializeAppUpdater = require('./app-updater');
 
 // Lampa Next: отдельная папка пользовательских данных
 app.setName('Lampa Next');
@@ -437,6 +438,7 @@ app.whenReady().then(() => {
     );
 
     createWindow();
+    initializeAppUpdater({ app, dialog, getWindow: () => mainWindow });
     watchDevelopmentBuild();
 
     app.on('activate', () => {
