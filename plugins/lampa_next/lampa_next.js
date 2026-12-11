@@ -204,6 +204,9 @@ function initCardPreview(){
             position(card)
             return
         }
+        if(activeCard && activeCard !== card) {
+            preview.classList.remove('is-visible')
+        }
         activeCard = card
 
         showTimer = setTimeout(()=>{
