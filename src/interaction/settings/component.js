@@ -190,6 +190,7 @@ function Component(name, component_params = {}){
         managerBusy = true
 
         let removeProgressListener = null
+        let installCompleted = false
 
         try {
             let result
@@ -209,6 +210,7 @@ function Component(name, component_params = {}){
                 updateTorrServerInstallProgress({ phase: 'checking' })
                 removeProgressListener = window.lampaDesktop.onTorrServerInstallProgress(updateTorrServerInstallProgress)
                 result = await window.lampaDesktop.torrServerInstall()
+                installCompleted = true
             }
             else if (name === 'torrserver_gst_start') result = await window.lampaDesktop.torrServerStart()
             else if (name === 'torrserver_gst_stop') result = await window.lampaDesktop.torrServerStop()
@@ -234,6 +236,13 @@ function Component(name, component_params = {}){
         }
         finally {
             if (removeProgressListener) removeProgressListener()
+            if (installCompleted && comp) {
+                const progress = comp.find('.torrserver-gst-manager__progress')
+                progress.addClass('hide')
+                progress.find('.torrserver-gst-manager__progress-title').text('')
+                progress.find('.torrserver-gst-manager__progress-details').text('')
+                progress.find('.torrserver-gst-manager__progress-bar').css('width', '0%')
+            }
             managerBusy = false
         }
     }
