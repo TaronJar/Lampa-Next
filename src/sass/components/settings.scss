@@ -270,6 +270,12 @@
     }
 }
 
+.torrserver-gst-manager__button-disabled {
+    filter: grayscale(1);
+    opacity: 0.4 !important;
+    pointer-events: none !important;
+}
+
 body.settings--open{
     .settings{
         &__layer{
