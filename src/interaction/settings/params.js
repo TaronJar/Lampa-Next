@@ -723,6 +723,17 @@ select('glass_opacity', {
     'blacked': '#{settings_param_glass_blacked}'
 }, 'easy')
 
+select('card_focus_color', {
+    'white': '#{settings_interface_card_focus_color_white}',
+    'blue': '#{settings_interface_card_focus_color_blue}',
+    'cyan': '#{settings_interface_card_focus_color_cyan}',
+    'purple': '#{settings_interface_card_focus_color_purple}',
+    'green': '#{settings_interface_card_focus_color_green}',
+    'orange': '#{settings_interface_card_focus_color_orange}',
+    'pink': '#{settings_interface_card_focus_color_pink}',
+    'red': '#{settings_interface_card_focus_color_red}'
+}, 'white')
+
 select('interface_sound_level', {
     '100': '100',
     '80': '80',
