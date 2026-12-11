@@ -11,7 +11,7 @@ const { spawn } = require('node:child_process');
 const RELEASE_API = 'https://api.github.com/repos/YouROK/TorrServer/releases/latest';
 const ASSET_NAME = 'TorrServer-gst-windows-amd64.exe';
 const HOST = '127.0.0.1';
-const PORT = 8090;
+const PORT = 8091;
 const HEALTH_URL = `http://${HOST}:${PORT}/gst/echo`;
 const ALLOWED_DOWNLOAD_HOSTS = new Set([
     'github.com',
@@ -341,7 +341,7 @@ function createTorrServerManager(userDataPath, shell) {
             };
         }
         if (detected.type === 'ordinary') {
-            throw new Error('На порту 8090 уже работает обычный TorrServer. Lampa Next не будет останавливать его или запускать второй сервер. Остановите обычный TorrServer либо измените его порт.');
+            throw new Error('На порту ${PORT} уже работает обычный TorrServer. Lampa Next не будет останавливать его или запускать второй сервер. Остановите обычный TorrServer либо измените его порт.');
         }
         if (detected.type === 'other') {
             throw new Error('Порт 8090 занят другим приложением. Lampa Next не будет завершать неизвестный процесс. Освободите порт перед запуском TorrServer GST.');
@@ -378,7 +378,7 @@ function createTorrServerManager(userDataPath, shell) {
 
         if (!await waitForHealth(25000)) {
             if (serverProcess === child && child.exitCode === null) child.kill();
-            throw new Error('TorrServer GST не ответил на проверку /gst/echo. Проверьте порт 8090 и журнал.');
+            throw new Error('TorrServer GST не ответил на проверку /gst/echo. Проверьте порт ${PORT} и журнал.');
         }
 
         return { ok: true };
@@ -498,10 +498,10 @@ function createTorrServerManager(userDataPath, shell) {
             await stopInternal();
             const detected = await detectServer();
             if (detected.type === 'gst') {
-                throw new Error('На порту 8090 уже работает внешний TorrServer GST. Lampa Next не будет останавливать чужой процесс. Остановите его перед установкой или обновлением.');
+                throw new Error('На порту ${PORT} уже работает внешний TorrServer GST. Lampa Next не будет останавливать чужой процесс. Остановите его перед установкой или обновлением.');
             }
             if (detected.type === 'ordinary') {
-                throw new Error('На порту 8090 уже работает обычный TorrServer. Lampa Next не будет останавливать его. Остановите его или измените порт перед установкой GST.');
+                throw new Error('На порту ${PORT} уже работает обычный TorrServer. Lampa Next не будет останавливать его. Остановите его или измените порт перед установкой GST.');
             }
             if (detected.type === 'other') {
                 throw new Error('Порт 8090 занят другим приложением. Освободите его перед установкой и запуском TorrServer GST.');
