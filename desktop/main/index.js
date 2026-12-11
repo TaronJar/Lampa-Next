@@ -438,7 +438,7 @@ app.whenReady().then(() => {
     );
 
     createWindow();
-    initializeAppUpdater({ app, dialog, getWindow: () => mainWindow });
+    initializeAppUpdater({ app, ipcMain, getWindow: () => mainWindow, isTrustedMainFrame });
     watchDevelopmentBuild();
 
     app.on('activate', () => {
