@@ -109,17 +109,16 @@ function initCardPreview(){
     }
 
     function position(card){
+        if(!card || !card.isConnected) return
+
         const rect = card.getBoundingClientRect()
-        const width = 350
-        const height = 176
+        const width = preview.offsetWidth || 350
+        const height = preview.offsetHeight || 176
 
-        // Закрепляем предпросмотр за правым нижним углом карточки,
-        // чтобы он частично накладывался на неё, как превью вкладки браузера.
-        let left = rect.right - width / 2
-        let top = rect.bottom - height / 2
-
-        left = Math.max(12, Math.min(left, window.innerWidth - width - 12))
-        top = Math.max(12, Math.min(top, window.innerHeight - height - 12))
+        // Координаты всегда рассчитываются от самой карточки:
+        // правый нижний угол карточки находится в центре окна предпросмотра.
+        const left = rect.right - width / 2
+        const top = rect.bottom - height / 2
 
         preview.style.left = left + 'px'
         preview.style.top = top + 'px'
@@ -198,7 +197,30 @@ function initCardPreview(){
     window.addEventListener('resize', ()=>{
         if(activeCard && preview.classList.contains('is-visible')) position(activeCard)
     })
-    window.addEventListener('scroll', hide, true)
+    // При прокрутке сохраняем привязку окна к активной карточке,
+    // вместо того чтобы скрывать предпросмотр и терять точку привязки.
+    let scrollFrame = null
+    window.addEventListener('scroll', ()=>{
+        if(!activeCard || !preview.classList.contains('is-visible')) return
+        if(scrollFrame) cancelAnimationFrame(scrollFrame)
+        scrollFrame = requestAnimationFrame(()=>{
+            scrollFrame = null
+            if(!activeCard || !activeCard.isConnected) {
+                hide()
+                return
+            }
+
+            const rect = activeCard.getBoundingClientRect()
+            const outside = rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth
+            if(outside) {
+                preview.classList.remove('is-visible')
+                return
+            }
+
+            position(activeCard)
+            preview.classList.add('is-visible')
+        })
+    }, true)
 }
 
 
