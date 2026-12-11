@@ -115,7 +115,7 @@ jobs:
               }
             }
           }
-          elseif (($releaseOutput -join "`n") -match 'release not found') {
+          elseif (($releaseOutput -join "`n") -match '(?i)(release.*not found|not found|404)') {
             Write-Host "Release $env:RELEASE_TAG does not exist yet. Asset cleanup is not needed."
           }
           else {
