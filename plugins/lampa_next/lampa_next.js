@@ -5,7 +5,206 @@ const icon = `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000
     <path d="M6 17.5V6.5L18 17.5V6.5" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`
 
+
+function initCardPreview(){
+    if (window.lampaNextCardPreviewInitialized) return
+    window.lampaNextCardPreviewInitialized = true
+
+    const style = document.createElement('style')
+    style.textContent = `
+        .lampa-next-card-preview {
+            position: fixed;
+            z-index: 99999;
+            display: flex;
+            width: 350px;
+            min-height: 176px;
+            padding: 12px;
+            gap: 14px;
+            box-sizing: border-box;
+            color: #fff;
+            background: rgba(25, 27, 30, .97);
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(0,0,0,.48);
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity .12s ease;
+            font-family: inherit;
+        }
+        .lampa-next-card-preview.is-visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        .lampa-next-card-preview__poster {
+            width: 92px;
+            min-width: 92px;
+            height: 138px;
+            object-fit: cover;
+            border-radius: 7px;
+            background: rgba(255,255,255,.08);
+        }
+        .lampa-next-card-preview__content {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .lampa-next-card-preview__title {
+            width: 100%;
+            margin: 1px 0 7px;
+            font-size: 16px;
+            line-height: 1.25;
+            font-weight: 700;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .lampa-next-card-preview__meta {
+            margin-bottom: 8px;
+            color: rgba(255,255,255,.68);
+            font-size: 12px;
+            line-height: 1.35;
+        }
+        .lampa-next-card-preview__rating {
+            color: #f5c451;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .lampa-next-card-preview__description {
+            margin-top: 8px;
+            color: rgba(255,255,255,.82);
+            font-size: 11px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .lampa-next-card-preview { transition: none; }
+        }
+    `
+    document.head.appendChild(style)
+
+    const preview = document.createElement('div')
+    preview.className = 'lampa-next-card-preview'
+    preview.innerHTML = '<img class="lampa-next-card-preview__poster" alt=""><div class="lampa-next-card-preview__content"><div class="lampa-next-card-preview__title"></div><div class="lampa-next-card-preview__meta"></div><div class="lampa-next-card-preview__rating"></div><div class="lampa-next-card-preview__description"></div></div>'
+    document.body.appendChild(preview)
+
+    const poster = preview.querySelector('.lampa-next-card-preview__poster')
+    const title = preview.querySelector('.lampa-next-card-preview__title')
+    const meta = preview.querySelector('.lampa-next-card-preview__meta')
+    const rating = preview.querySelector('.lampa-next-card-preview__rating')
+    const description = preview.querySelector('.lampa-next-card-preview__description')
+
+    let showTimer = null
+    let activeCard = null
+
+    function hide(){
+        clearTimeout(showTimer)
+        activeCard = null
+        preview.classList.remove('is-visible')
+    }
+
+    function position(card){
+        const rect = card.getBoundingClientRect()
+        const width = 350
+        const height = 176
+        const gap = 16
+        let left = rect.right + gap
+
+        if(left + width > window.innerWidth - 12) left = rect.left - width - gap
+        left = Math.max(12, Math.min(left, window.innerWidth - width - 12))
+
+        let top = rect.top + (rect.height - height) / 2
+        top = Math.max(12, Math.min(top, window.innerHeight - height - 12))
+
+        preview.style.left = left + 'px'
+        preview.style.top = top + 'px'
+    }
+
+    function show(card){
+        if(!card || !card.isConnected || !card.classList.contains('card')) return
+        if(card.classList.contains('card--category') || card.classList.contains('card--wide') || card.classList.contains('card--collection') || card.classList.contains('card--explorer')) {
+            hide()
+            return
+        }
+
+        clearTimeout(showTimer)
+        activeCard = card
+
+        showTimer = setTimeout(()=>{
+            if(activeCard !== card || !card.isConnected) return
+
+            const data = card.card_data || {}
+            const image = card.querySelector('.card__img')
+            const cardTitle = card.querySelector('.card__title')
+            const cardAge = card.querySelector('.card__age')
+            const cardVote = card.querySelector('.card__vote')
+            const name = data.title || data.name || data.original_title || (cardTitle && cardTitle.textContent) || ''
+            const year = ((data.release_date || data.first_air_date || data.release_year || (cardAge && cardAge.textContent) || '') + '').slice(0, 4)
+            const score = Number(data.cub_hundred_rating || data.vote_average || (cardVote && cardVote.textContent) || 0)
+            const genres = Array.isArray(data.genres) ? data.genres.map(item => typeof item === 'string' ? item : item.name).filter(Boolean).slice(0, 2).join(' · ') : ''
+            const runtime = data.runtime ? data.runtime + ' мин.' : ''
+            const metaParts = [year && year !== '0000' ? year : '', genres, runtime].filter(Boolean)
+
+            title.textContent = name
+            meta.textContent = metaParts.join(' · ')
+            rating.textContent = score > 0 ? '★ ' + score.toFixed(1) : ''
+            description.textContent = data.overview || data.description || ''
+            poster.src = image && image.src && !image.src.endsWith('img_load.svg') ? image.src : ''
+            poster.style.display = poster.src ? '' : 'none'
+
+            position(card)
+            preview.classList.add('is-visible')
+        }, 380)
+    }
+
+    function bindSelector(elem){
+        if(elem.lampaNextPreviewBound) return
+        elem.lampaNextPreviewBound = true
+
+        elem.addEventListener('hover:focus', ()=>{
+            if(elem.classList.contains('card')) show(elem)
+            else hide()
+        })
+
+        elem.addEventListener('hover:hover', ()=>{
+            if(elem.classList.contains('card')) show(elem)
+        })
+
+        if(elem.classList.contains('card')){
+            elem.addEventListener('mouseleave', ()=>{
+                if(activeCard === elem) hide()
+            })
+        }
+    }
+
+    document.querySelectorAll('.selector').forEach(bindSelector)
+
+    const observer = new MutationObserver(mutations=>{
+        mutations.forEach(mutation=>{
+            mutation.addedNodes.forEach(node=>{
+                if(node.nodeType !== 1) return
+                if(node.matches && node.matches('.selector')) bindSelector(node)
+                if(node.querySelectorAll) node.querySelectorAll('.selector').forEach(bindSelector)
+            })
+        })
+    })
+    observer.observe(document.body, {childList: true, subtree: true})
+
+    window.addEventListener('resize', ()=>{
+        if(activeCard && preview.classList.contains('is-visible')) position(activeCard)
+    })
+    window.addEventListener('scroll', hide, true)
+}
+
+
 function init(){
+    initCardPreview()
+
     Lampa.SettingsApi.addComponent({
         component,
         icon,
