@@ -501,7 +501,7 @@ function createTorrServerManager(userDataPath, shell) {
                 throw new Error(`На порту ${PORT} уже работает внешний TorrServer GST. Lampa Next не будет останавливать чужой процесс. Остановите его перед установкой или обновлением.`);
             }
             if (detected.type === 'ordinary') {
-                throw new Error(`На порту ${PORT} уже работает обычный TorrServer. Lampa Next не будет останавливать его. Остановите его или измените порт перед установкой GST.');
+                throw new Error(`На порту ${PORT} уже работает обычный TorrServer. Lampa Next не будет останавливать его. Остановите его или измените порт перед установкой GST.`);
             }
             if (detected.type === 'other') {
                 throw new Error(`Порт ${PORT} занят другим приложением. Освободите его перед установкой и запуском TorrServer GST.`);
