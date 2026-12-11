@@ -91,11 +91,17 @@ function initCardPreview(){
             overflow: hidden;
         }
         .lampa-next-card-preview__meta {
-            display: inline-block;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
             align-self: flex-start;
+            gap: 4px;
             max-width: 100%;
             margin-bottom: 5px;
-            padding: 3px 7px;
+        }
+        .lampa-next-card-preview__genre {
+            display: inline-block;
+            padding: 2px 6px;
             color: #fff;
             background: rgba(255,255,255,.14);
             border: 1px solid rgba(255,255,255,.2);
@@ -244,11 +250,21 @@ function initCardPreview(){
                     return item && (item.name || item.title || genreNames[item.id]) || ''
                 }).filter(Boolean)
                 : (typeof genreSource === 'string' ? genreSource.split(/[,|·]/).map(item => item.trim()).filter(Boolean) : [])
-            const genres = genreList.slice(0, 3).join(' · ') || (genreElement && genreElement.textContent.trim()) || ''
+            const displayGenres = (genreList.length
+                ? genreList
+                : (genreElement && genreElement.textContent.trim()
+                    ? genreElement.textContent.split(/[,|·]/).map(item => item.trim()).filter(Boolean)
+                    : [])).slice(0, 3)
 
             title.textContent = name
-            meta.textContent = genres
-            meta.style.display = genres ? '' : 'none'
+            meta.replaceChildren()
+            displayGenres.forEach(genre => {
+                const chip = document.createElement('span')
+                chip.className = 'lampa-next-card-preview__genre'
+                chip.textContent = genre
+                meta.appendChild(chip)
+            })
+            meta.style.display = displayGenres.length ? '' : 'none'
             rating.textContent = ''
             const descriptionText = data.overview || data.description || ''
             descriptionTrack.classList.remove('is-scrolling')
