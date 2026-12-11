@@ -233,7 +233,7 @@ function index_github(){
 
 /** Сверяем файлы **/
 function sync_task(path){
-    return src([pubFolder + '**/*'])
+    return src([pubFolder + '**/*'], { encoding: false })
         .pipe(changed(bulFolder+path))
         .pipe(dest(bulFolder+path));
 }
@@ -246,7 +246,7 @@ function sync_web(){
 // Не используем gulp-changed: при сборке приложения должны обновляться
 // все файлы public, включая заставку и HTML.
 function sync_web_desktop(){
-    return src([pubFolder + '**/*'])
+    return src([pubFolder + '**/*'], { encoding: false })
         .pipe(dest(bulFolder + 'web/'));
 }
 function sync_webos(){
