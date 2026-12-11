@@ -9,7 +9,7 @@ import Lang from '../../core/lang'
 
 function Component(name, component_params = {}){
     let scrl = new Scroll({mask: true, over:true, step: 200})
-    let comp = Template.get('settings_'+name)
+    let comp = name === 'lampa_next_content' || name === 'lampa_next_security' ? $('<div></div>') : Template.get('settings_'+name)
     let last
     let managerStatus = null
     let managerBusy = false
@@ -332,9 +332,16 @@ function Component(name, component_params = {}){
     function onManagerButton(event) {
         if (!event || typeof event.name !== 'string') return
 
-        if (event.name === 'lampa_next_torrserver_gst' && name === 'lampa_next') {
-            if (component_params.onNavigate) component_params.onNavigate('torrserver_gst', 'lampa_next_torrserver_gst')
-            return
+        if (name === 'lampa_next') {
+            if (event.name === 'lampa_next_torrserver_gst') {
+                if (component_params.onNavigate) component_params.onNavigate('torrserver_gst', event.name)
+                return
+            }
+
+            if (event.name === 'lampa_next_content' || event.name === 'lampa_next_security') {
+                if (component_params.onNavigate) component_params.onNavigate(event.name, event.name)
+                return
+            }
         }
 
         if (event.name.indexOf('torrserver_gst_') === 0) {
