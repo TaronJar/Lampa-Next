@@ -22,4 +22,6 @@ src/utils/api/okko.js
 .DS_Store
 DECISIONS.md
 PROGRESS.md
-TASKS.md
+TASKS.mdrelease/
+
+release/
