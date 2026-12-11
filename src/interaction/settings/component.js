@@ -330,7 +330,14 @@ function Component(name, component_params = {}){
     }
 
     function onManagerButton(event) {
-        if (event && typeof event.name === 'string' && event.name.indexOf('torrserver_gst_') === 0) {
+        if (!event || typeof event.name !== 'string') return
+
+        if (event.name === 'lampa_next_torrserver_gst' && name === 'lampa_next') {
+            if (component_params.onNavigate) component_params.onNavigate('torrserver_gst', 'torrserver_gst_primary')
+            return
+        }
+
+        if (event.name.indexOf('torrserver_gst_') === 0) {
             runTorrServerManagerAction(event.name)
         }
     }
@@ -431,9 +438,19 @@ function Component(name, component_params = {}){
                     </div>`)
                 }
                 if(data.param.type == 'button'){
-                    item = $(`<div class="settings-param selector settings-param--button" data-name="${data.param.name}" data-static="true" data-type="button">
-                        <div class="settings-param__name">${data.field.name}</div>
-                    </div>`)
+                    if(data.param.layout == 'folder'){
+                        item = $(`<div class="settings-folder selector" data-name="${data.param.name}" data-static="true" data-type="button">
+                            <div class="settings-folder__icon">
+                                ${data.param.icon || ''}
+                            </div>
+                            <div class="settings-folder__name">${data.field.name}</div>
+                        </div>`)
+                    }
+                    else{
+                        item = $(`<div class="settings-param selector settings-param--button" data-name="${data.param.name}" data-static="true" data-type="button">
+                            <div class="settings-param__name">${data.field.name}</div>
+                        </div>`)
+                    }
                 }
 
                 if(item){
