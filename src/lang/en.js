@@ -1477,6 +1477,8 @@ export default {
     settings_server_gst_update_available: 'Update available',
     settings_server_gst_latest: 'Latest version',
     settings_server_gst_update_check_failed: 'Could not check for updates',
+    settings_server_gst_more: 'Advanced',
+    settings_server_gst_less: 'Hide advanced actions',
     settings_server_gst_progress_checking: 'Checking release information…',
     settings_server_gst_progress_preparing: 'Preparing installation…',
     settings_server_gst_progress_downloading: 'Downloading TorrServer GST',
