@@ -139,7 +139,7 @@ function Component(name, component_params = {}){
         }
 
         comp.find('.torrserver-gst-manager__updates').text(updates).toggleClass('hide', !updates)
-        const canManage = status.serverType === 'none'
+        const canManage = status.serverType === 'none' || status.serverType === 'managed-gst'
         const primary = !status.installed
             ? 'settings_server_gst_install'
             : status.running && status.managedProcess
