@@ -35,7 +35,7 @@ function initCardPreview(){
             pointer-events: none;
             opacity: 0;
             visibility: hidden;
-            transition: opacity .24s ease, visibility 0s linear .24s;
+            transition: opacity .32s ease, visibility 0s linear .32s;
             font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
             -webkit-font-smoothing: antialiased;
             text-rendering: optimizeLegibility;
@@ -53,6 +53,11 @@ function initCardPreview(){
             object-fit: cover;
             border-radius: 5px;
             background: rgba(255,255,255,.08);
+            opacity: 0;
+            transition: opacity .55s ease;
+        }
+        .lampa-next-card-preview.is-visible .lampa-next-card-preview__poster.is-loaded {
+            opacity: 1;
         }
         .lampa-next-card-preview__content {
             min-width: 0;
@@ -64,6 +69,14 @@ function initCardPreview(){
             justify-content: flex-start;
             align-items: stretch;
             overflow: hidden;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: opacity .42s ease, transform .42s ease;
+        }
+        .lampa-next-card-preview.is-visible .lampa-next-card-preview__content {
+            opacity: 1;
+            transform: translateY(0);
+            transition-delay: .12s;
         }
         .lampa-next-card-preview__title {
             width: 100%;
@@ -110,6 +123,7 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__description-track.is-scrolling {
             animation: lampa-next-preview-scroll var(--scroll-duration) linear infinite;
+            animation-delay: 1.8s;
         }
         .lampa-next-card-preview__description-line {
             display: block;
@@ -119,7 +133,10 @@ function initCardPreview(){
             to { transform: translateY(calc(-1 * var(--scroll-distance))); }
         }
         @media (prefers-reduced-motion: reduce) {
-            .lampa-next-card-preview { transition: none; }
+            .lampa-next-card-preview,
+            .lampa-next-card-preview__poster,
+            .lampa-next-card-preview__content { transition: none; }
+            .lampa-next-card-preview__description-track.is-scrolling { animation-delay: 0s; }
         }
     `
     document.head.appendChild(style)
@@ -252,7 +269,7 @@ function initCardPreview(){
                     descriptionTrack.appendChild(clone)
                     const distance = descriptionLine.getBoundingClientRect().height
                     descriptionTrack.style.setProperty('--scroll-distance', distance + 'px')
-                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(20, distance / 2.5) + 's')
+                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(45, distance / 0.9) + 's')
                     descriptionTrack.classList.add('is-scrolling')
                 }
             })
@@ -280,14 +297,25 @@ function initCardPreview(){
             const nextPosterUrl = toImageUrl(posterPath, 'w342') || toImageUrl(backdropPath, 'w780') || fallbackImage || ''
             if (nextPosterUrl !== currentPosterUrl) {
                 currentPosterUrl = nextPosterUrl
-                poster.onload = () => { poster.style.display = '' }
+                poster.classList.remove('is-loaded')
+                poster.onload = () => {
+                    poster.style.display = ''
+                    poster.classList.add('is-loaded')
+                }
                 poster.onerror = () => {
                     const fallback = fallbackImage && poster.src !== fallbackImage ? fallbackImage : ''
                     if (fallback) poster.src = fallback
-                    else poster.style.display = 'none'
+                    else {
+                        poster.style.display = 'none'
+                        poster.classList.remove('is-loaded')
+                    }
                 }
                 poster.style.display = 'none'
-                poster.src = nextPosterUrl
+                if (nextPosterUrl) poster.src = nextPosterUrl
+                else poster.removeAttribute('src')
+            } else if (nextPosterUrl && poster.complete && poster.naturalWidth > 0) {
+                poster.style.display = ''
+                poster.classList.add('is-loaded')
             }
 
             position(card)
