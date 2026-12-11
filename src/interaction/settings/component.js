@@ -358,6 +358,7 @@ function Component(name, component_params = {}){
 
         if(component_params.focus_name) last = comp.find('[data-name="' + component_params.focus_name + '"]')[0]
         else if(typeof component_params.last_index !== 'undefined' && component_params.last_index > 0) last = comp.find('.selector').eq(component_params.last_index)[0]
+        else last = comp.find('.selector:visible').first()[0]
 
         Controller.add('settings_component',{
             toggle: ()=>{
