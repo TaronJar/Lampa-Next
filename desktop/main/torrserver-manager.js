@@ -550,7 +550,10 @@ function createTorrServerManager(userDataPath, shell) {
     }
 
     function getInstallProgress() {
-        return installProgressState ? { ...installProgressState } : null;
+        return {
+            inProgress: installInProgress,
+            ...(installProgressState || {})
+        };
     }
 
     function start() {
