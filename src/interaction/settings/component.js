@@ -408,7 +408,7 @@ function Component(name, component_params = {}){
         comp.find('.lampa-next-updater__progress-bar').css('width', Math.max(0, Math.min(100, Number(state.progress) || 0)) + '%')
 
         const busy = state.status === 'checking' || state.status === 'downloading' || appUpdaterBusy
-        comp.find('[data-name="lampa_next_app_update_check"]').toggleClass('hide', busy || state.status === 'unsupported' || state.status === 'downloaded')
+        comp.find('[data-name="lampa_next_app_update_check"]').toggleClass('hide', busy || state.status === 'unsupported' || state.status === 'available' || state.status === 'downloaded')
         comp.find('[data-name="lampa_next_app_update_download"]').toggleClass('hide', state.status !== 'available' || busy)
         comp.find('[data-name="lampa_next_app_update_install"]').toggleClass('hide', state.status !== 'downloaded')
     }
