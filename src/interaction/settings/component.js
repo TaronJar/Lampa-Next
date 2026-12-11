@@ -156,7 +156,6 @@ function Component(name, component_params = {}){
         comp.find('.torrserver-gst-manager__primary-descr').text(Lang.translate(primaryDescription))
         comp.find('[data-name="torrserver_gst_update"]').toggleClass('hide', !status.installed || !status.updateAvailable || !canManage)
         comp.find('[data-name="torrserver_gst_autostart"]').toggleClass('hide', !status.installed)
-        comp.find('.torrserver-gst-manager__advanced-toggle').toggleClass('hide', !status.installed)
         comp.find('[data-name="torrserver_gst_folder"]').toggleClass('hide', !status.installed)
         comp.find('[data-name="torrserver_gst_logs"]').toggleClass('hide', !status.installed)
         comp.find('[data-name="torrserver_gst_uninstall"]').toggleClass('hide', !status.installed)
@@ -194,11 +193,7 @@ function Component(name, component_params = {}){
             let message = ''
 
             if (name === 'torrserver_gst_advanced') {
-                const advanced = comp.find('.torrserver-gst-manager__advanced')
-                const expanded = advanced.hasClass('hide')
-                advanced.toggleClass('hide', !expanded)
-                comp.find('.torrserver-gst-manager__advanced-toggle .settings-param__name')
-                    .text(Lang.translate(expanded ? 'settings_server_gst_less' : 'settings_server_gst_more'))
+                if (component_params.onNavigate) component_params.onNavigate('torrserver_gst_advanced')
                 return
             }
             else if (name === 'torrserver_gst_primary') {
@@ -372,12 +367,7 @@ function Component(name, component_params = {}){
                 Navigator.move('down')
             },
             back: ()=>{
-                scrl.destroy()
-    
-                comp.remove()
-    
-                Params.listener.remove('update_scroll',updateScroll)
-                Params.listener.remove('button', onManagerButton)
+                this.destroy()
 
                 if(component_params.onBack) component_params.onBack()
                 else Controller.toggle('settings')
@@ -390,10 +380,15 @@ function Component(name, component_params = {}){
     /**
      * Уничтожить
      */
+    let destroyed = false
+
     this.destroy = ()=>{
+        if(destroyed) return
+        destroyed = true
+
         scrl.destroy()
 
-        comp.remove()
+        if(comp) comp.remove()
 
         comp = null
 
