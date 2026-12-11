@@ -460,13 +460,10 @@ function Component(name, component_params = {}){
 
                 if(item){
                     if(data.field.description) {
-                        const description = $(`<div class="settings-param__descr">${data.field.description}</div>`)
-                        if(data.param.type === 'button' && data.param.layout === 'folder') {
-                            item.append(description)
-                        }
-                        else {
-                            item.append(description)
-                        }
+                        const descriptionClass = data.param.type === 'button' && data.param.layout === 'folder'
+                            ? 'settings-folder__descr'
+                            : 'settings-param__descr'
+                        item.append(`<div class="${descriptionClass}">${data.field.description}</div>`)
                     }
 
                     if(typeof data.onRender == 'function') data.onRender(item)
