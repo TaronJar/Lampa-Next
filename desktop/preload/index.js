@@ -85,7 +85,7 @@ if (process.platform === 'win32') {
         lastToastVersion = version;
 
         const show = () => {
-            if (!document.body) return;
+            if (!document.documentElement) return;
 
             let toast = document.getElementById('lampa-desktop-update-toast');
             if (!toast) {
@@ -105,7 +105,7 @@ if (process.platform === 'win32') {
 
                 toast.appendChild(title);
                 toast.appendChild(detail);
-                document.body.appendChild(toast);
+                document.documentElement.appendChild(toast);
             }
 
             toast.querySelector('[data-role="version"]').textContent = 'Lampa Next ' + version;
@@ -118,7 +118,7 @@ if (process.platform === 'win32') {
             }, 6500);
         };
 
-        if (document.body) show();
+        if (document.documentElement && document.body) show();
         else document.addEventListener('DOMContentLoaded', show, { once: true });
     }
 
