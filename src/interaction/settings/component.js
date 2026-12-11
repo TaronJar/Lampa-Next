@@ -143,9 +143,6 @@ function Component(name, component_params = {}){
         if (currentVersion) {
             updates = Lang.translate('settings_server_gst_version') + ': ' + currentVersion
         }
-        else if (status.fileModified) {
-            updates = Lang.translate('settings_server_gst_version') + ': ' + Lang.translate('settings_server_gst_file_modified')
-        }
         else if (status.installed) {
             updates = Lang.translate('settings_server_gst_version') + ': ' + Lang.translate('settings_server_gst_version_unknown')
         }
