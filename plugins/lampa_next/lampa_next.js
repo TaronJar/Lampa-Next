@@ -105,8 +105,8 @@ function initCardPreview(){
             display: block;
         }
         @keyframes lampa-next-preview-scroll {
-            from { margin-top: 0; }
-            to { margin-top: calc(-1 * var(--scroll-distance)); }
+            from { transform: translateY(0); }
+            to { transform: translateY(calc(-1 * var(--scroll-distance))); }
         }
         @media (prefers-reduced-motion: reduce) {
             .lampa-next-card-preview { transition: none; }
