@@ -91,12 +91,20 @@ function initCardPreview(){
             overflow: hidden;
         }
         .lampa-next-card-preview__meta {
+            display: inline-block;
+            align-self: flex-start;
+            max-width: 100%;
             margin-bottom: 5px;
+            padding: 3px 7px;
             color: #fff;
+            background: rgba(255,255,255,.14);
+            border: 1px solid rgba(255,255,255,.2);
+            border-radius: 5px;
             font-size: 11px;
             line-height: 1.35;
             font-weight: 600;
             letter-spacing: .1px;
+            box-sizing: border-box;
         }
         .lampa-next-card-preview__rating {
             color: #f5c451;
