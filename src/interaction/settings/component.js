@@ -227,6 +227,8 @@ function Component(name, component_params = {}){
         managerBusy = true
 
         let installCompleted = false
+        let installSucceeded = false
+        let uninstallSucceeded = false
 
         try {
             let result
@@ -254,7 +256,13 @@ function Component(name, component_params = {}){
             else if (name === 'torrserver_gst_autostart') result = await window.lampaDesktop.torrServerAutoStart(!managerStatus?.autoStart)
             else if (name === 'torrserver_gst_folder') result = await window.lampaDesktop.torrServerOpenFolder()
             else if (name === 'torrserver_gst_logs') result = await window.lampaDesktop.torrServerOpenLogs()
-            else if (name === 'torrserver_gst_uninstall') result = await window.lampaDesktop.torrServerUninstall()
+            else if (name === 'torrserver_gst_uninstall') {
+                result = await window.lampaDesktop.torrServerUninstall()
+                if (!result || result.installed !== false) {
+                    throw new Error('Удаление завершилось без подтверждения отсутствия TorrServer GST.')
+                }
+                uninstallSucceeded = true
+            }
 
             if (installCompleted) {
                 // install() уже возвращает status() после успешной установки.
@@ -263,6 +271,7 @@ function Component(name, component_params = {}){
                 if (!result || result.installed !== true) {
                     throw new Error('Установка завершилась без подтверждения установленного файла TorrServer GST.')
                 }
+                installSucceeded = true
 
                 const installRefreshId = ++managerRefreshId
                 syncTorrServerConnection(Boolean(result.running))
@@ -304,9 +313,9 @@ function Component(name, component_params = {}){
             }
             managerBusy = false
 
-            // После успешной установки перезагружаем renderer Lampa.
-            // Main Process и запущенный TorrServer GST при этом продолжают работать.
-            if (installCompleted && managerStatus?.installed && managerStatus?.running) {
+            // После успешной установки или удаления перезагружаем только renderer Lampa.
+            // Electron Main Process при этом продолжает работать.
+            if (installSucceeded || uninstallSucceeded) {
                 setTimeout(() => {
                     if (window && window.location) window.location.reload()
                 }, 700)
