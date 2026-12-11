@@ -65,32 +65,58 @@ jobs:
           $encoding = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE\release-notes.md", $notes.Trim(), $encoding)
 
-      - name: Remove existing installer asset before republishing
+      - name: Ensure release tag exists
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $ref = "refs/tags/$tag"
+          $existing = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" 2>&1
+          $lookupExitCode = $LASTEXITCODE
+
+          if ($lookupExitCode -eq 0) {
+            Write-Host "Release tag $tag already exists."
+          }
+          else {
+            Write-Host "Creating release tag $tag at $env:GITHUB_SHA."
+            gh api --method POST "repos/$env:GITHUB_REPOSITORY/git/refs" -f ref="$ref" -f sha="$env:GITHUB_SHA"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to create release tag $tag."
+            }
+          }
+
+      - name: Remove existing release assets before republishing
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           $version = $env:RELEASE_TAG -replace '^v', ''
-          $assetName = "Lampa-Next-Setup-$version.exe"
+          $assetNames = @(
+            "Lampa-Next-Setup-$version.exe",
+            "Lampa-Next-Setup-$version.exe.blockmap",
+            "latest.yml"
+          )
+
           $releaseOutput = gh release view "$env:RELEASE_TAG" --json assets --jq '.assets[].name' 2>&1
           $releaseExitCode = $LASTEXITCODE
 
           if ($releaseExitCode -eq 0) {
-            if ($releaseOutput -contains $assetName) {
-              gh release delete-asset "$env:RELEASE_TAG" $assetName --yes
-              if ($LASTEXITCODE -ne 0) {
-                throw "Failed to remove existing asset $assetName."
+            $existingNames = @($releaseOutput)
+            foreach ($assetName in $assetNames) {
+              if ($existingNames -contains $assetName) {
+                gh release delete-asset "$env:RELEASE_TAG" $assetName --yes
+                if ($LASTEXITCODE -ne 0) {
+                  throw "Failed to remove existing asset $assetName."
+                }
+                Write-Host "Removed existing release asset: $assetName"
               }
-              Write-Host "Removed existing installer asset: $assetName"
-            }
-            else {
-              Write-Host "No existing installer asset to remove."
             }
           }
           elseif (($releaseOutput -join "`n") -match 'release not found') {
-            Write-Host "Release $env:RELEASE_TAG does not exist yet. Skipping asset cleanup for the first publication."
-            $global:LASTEXITCODE = 0
+            Write-Host "Release $env:RELEASE_TAG does not exist yet. Asset cleanup is not needed."
           }
           else {
             throw "Unable to inspect release $env:RELEASE_TAG. gh exit code: $releaseExitCode. $($releaseOutput -join ' ')"
