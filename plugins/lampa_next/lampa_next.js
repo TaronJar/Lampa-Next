@@ -56,7 +56,7 @@ function initCardPreview(){
             flex: 1;
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: stretch;
             overflow: hidden;
         }
@@ -88,7 +88,7 @@ function initCardPreview(){
             flex: 0 0 auto;
             width: 100%;
             height: 45.675px;
-            margin-top: 7px;
+            margin-top: 3px;
             color: rgba(255,255,255,.78);
             font-size: 10.5px;
             line-height: 1.45;
@@ -175,15 +175,11 @@ function initCardPreview(){
             const cardAge = card.querySelector('.card__age')
             const cardVote = card.querySelector('.card__vote')
             const name = data.title || data.name || data.original_title || (cardTitle && cardTitle.textContent) || ''
-            const year = ((data.release_date || data.first_air_date || data.release_year || (cardAge && cardAge.textContent) || '') + '').slice(0, 4)
-            const score = Number(data.cub_hundred_rating || data.vote_average || (cardVote && cardVote.textContent) || 0)
             const genres = Array.isArray(data.genres) ? data.genres.map(item => typeof item === 'string' ? item : item.name).filter(Boolean).slice(0, 2).join(' · ') : ''
-            const runtime = data.runtime ? data.runtime + ' мин.' : ''
-            const metaParts = [year && year !== '0000' ? year : '', genres, runtime].filter(Boolean)
 
             title.textContent = name
-            meta.textContent = metaParts.join(' · ')
-            rating.textContent = score > 0 ? '★ ' + score.toFixed(1) : ''
+            meta.textContent = genres
+            rating.textContent = ''
             description.innerHTML = ''
             const descriptionTrack = document.createElement('div')
             descriptionTrack.className = 'lampa-next-card-preview__description-track'
