@@ -94,15 +94,12 @@ function initCardPreview(){
             overflow: hidden;
         }
         .lampa-next-card-preview__description-track {
-            display: block;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+            overflow: hidden;
             white-space: normal;
-        }
-        .lampa-next-card-preview__description-track.is-scrolling {
-            animation: lampa-next-preview-scroll var(--scroll-duration) linear infinite;
-        }
-        @keyframes lampa-next-preview-scroll {
-            from { margin-top: 0; }
-            to { margin-top: calc(-1 * var(--scroll-distance)); }
         }
         @media (prefers-reduced-motion: reduce) {
             .lampa-next-card-preview { transition: none; }
@@ -185,17 +182,7 @@ function initCardPreview(){
             descriptionTrack.className = 'lampa-next-card-preview__description-track'
             descriptionTrack.textContent = data.overview || data.description || ''
             description.appendChild(descriptionTrack)
-            descriptionTrack.classList.remove('is-scrolling')
-            descriptionTrack.style.removeProperty('--scroll-distance')
-            descriptionTrack.style.removeProperty('--scroll-duration')
-            requestAnimationFrame(()=>{
-                const overflow = descriptionTrack.scrollHeight - description.clientHeight
-                if(overflow > 2){
-                    descriptionTrack.style.setProperty('--scroll-distance', overflow + 'px')
-                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(8, overflow / 9) + 's')
-                    descriptionTrack.classList.add('is-scrolling')
-                }
-            })
+
             const posterPath = data.poster_path || data.poster || data.poster_url || data.cover || data.img || ''
             const backdropPath = data.backdrop_path || data.backdrop || data.still_path || data.backdrop_url || ''
             const toImageUrl = (value, size) => {
