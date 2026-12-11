@@ -11,7 +11,7 @@ const RELEASE_API = 'https://api.github.com/repos/YouROK/TorrServer/releases/lat
 const ASSET_NAME = 'TorrServer-gst-windows-amd64.exe';
 const HOST = '127.0.0.1';
 const PORT = 8090;
-const HEALTH_URL = \`http://\${HOST}:\${PORT}/gst/echo\`;
+const HEALTH_URL = `http://${HOST}:${PORT}/gst/echo`;
 const ALLOWED_DOWNLOAD_HOSTS = new Set([
     'github.com',
     'release-assets.githubusercontent.com',
@@ -87,7 +87,7 @@ function createTorrServerManager(userDataPath, shell) {
 
                 if (response.statusCode !== 200) {
                     response.resume();
-                    return reject(new Error(\`GitHub API вернул HTTP \${response.statusCode}.\`));
+                    return reject(new Error(`GitHub API вернул HTTP ${response.statusCode}.`));
                 }
 
                 let body = '';
@@ -178,7 +178,7 @@ function createTorrServerManager(userDataPath, shell) {
 
                     if (response.statusCode !== 200) {
                         response.resume();
-                        return fail(new Error(\`Загрузка TorrServer GST завершилась с HTTP \${response.statusCode}.\`));
+                        return fail(new Error(`Загрузка TorrServer GST завершилась с HTTP ${response.statusCode}.`));
                     }
 
                     const output = fs.createWriteStream(tempPath, { flags: 'w' });
@@ -236,7 +236,7 @@ function createTorrServerManager(userDataPath, shell) {
 
     function appendLog(message) {
         ensureDirectories();
-        fs.appendFileSync(logPath, \`[\${new Date().toISOString()}] \${message}\n\`, 'utf8');
+        fs.appendFileSync(logPath, `[${new Date().toISOString()}] ${message}\n`, 'utf8');
     }
 
     async function startInternal() {
@@ -271,7 +271,7 @@ function createTorrServerManager(userDataPath, shell) {
             output.end();
         });
         child.once('exit', (code, signal) => {
-            appendLog(\`Процесс завершён: code=\${code}, signal=\${signal || 'none'}\`);
+            appendLog(`Процесс завершён: code=${code}, signal=${signal || 'none'}`);
             if (serverProcess === child) serverProcess = null;
             output.end();
         });
