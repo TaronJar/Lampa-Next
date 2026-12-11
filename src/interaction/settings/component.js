@@ -138,15 +138,31 @@ function Component(name, component_params = {}){
             .attr('title', statusHint)
             .attr('aria-label', statusHint)
 
+        const currentVersion = status.version || status.serverVersion
         let updates = ''
+        if (currentVersion) {
+            updates = Lang.translate('settings_server_gst_version') + ': ' + currentVersion
+        }
+        else if (status.fileModified) {
+            updates = Lang.translate('settings_server_gst_version') + ': ' + Lang.translate('settings_server_gst_file_modified')
+        }
+        else if (status.installed) {
+            updates = Lang.translate('settings_server_gst_version') + ': ' + Lang.translate('settings_server_gst_version_unknown')
+        }
+
+        if (status.fileModified) {
+            const modified = Lang.translate('settings_server_gst_file_modified')
+            updates += (updates ? ' · ' : '') + modified
+        }
+
         if (status.updateError) {
-            updates = Lang.translate('settings_server_gst_update_check_failed') + ': ' + status.updateError
+            updates += (updates ? ' · ' : '') + Lang.translate('settings_server_gst_update_check_failed') + ': ' + status.updateError
         }
         else if (status.updateAvailable) {
-            updates = Lang.translate('settings_server_gst_update_available') + ': ' + status.latestVersion
+            updates += (updates ? ' · ' : '') + Lang.translate('settings_server_gst_update_available') + ': ' + status.latestVersion
         }
         else if (status.latestVersion) {
-            updates = Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
+            updates += (updates ? ' · ' : '') + Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
         }
 
         // Обновляем только текст: высота строки версии зарезервирована в шаблоне,
