@@ -241,6 +241,14 @@ function sync_task(path){
 function sync_web(){
     return sync_task('web/');
 }
+
+// Полная синхронизация ресурсов для Electron.
+// Не используем gulp-changed: при сборке приложения должны обновляться
+// все файлы public, включая заставку и HTML.
+function sync_web_desktop(){
+    return src([pubFolder + '**/*'])
+        .pipe(dest(bulFolder + 'web/'));
+}
 function sync_webos(){
     return sync_task('webos/');
 }
@@ -687,5 +695,5 @@ exports.default = parallel(watch, browser_sync);
 exports.debug = series(enable_debug_mode, this.default)
 exports.doc = series(sync_doc, buildDoc)
 exports.write_manifest = series(write_manifest)
-exports.build_desktop = series(merge, plugins, sass_task, lang_task, sync_web, build_web)
+exports.build_desktop = series(merge, plugins, sass_task_desktop, lang_task, sync_web_desktop, build_web)
 exports.dev = dev;
