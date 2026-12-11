@@ -13,6 +13,7 @@ function Component(name, component_params = {}){
     let last
     let managerStatus = null
     let managerBusy = false
+    let torrServerInstallButtonsDisabled = false
     let managerRefreshId = 0
     let managerInitialFocusPending = !component_params.focus_name && typeof component_params.last_index === 'undefined'
     let removeProgressListener = null
@@ -98,13 +99,15 @@ function Component(name, component_params = {}){
     }
 
     function setTorrServerInstallButtonsDisabled(disabled) {
+        torrServerInstallButtonsDisabled = disabled
         const buttons = comp && comp.find('[data-name="torrserver_gst_primary"], [data-name="torrserver_gst_update"]')
         if (!buttons || !buttons.length) return
 
         buttons
             .toggleClass('torrserver-gst-manager__button-disabled', disabled)
             .attr('aria-disabled', disabled ? 'true' : 'false')
-            .css('opacity', disabled ? '0.45' : '')
+            .css('opacity', disabled ? '0.4' : '')
+            .css('pointer-events', disabled ? 'none' : '')
     }
 
     function updateTorrServerManager(status, message) {
@@ -345,6 +348,7 @@ function Component(name, component_params = {}){
 
     function onManagerButton(event) {
         if (!event || typeof event.name !== 'string') return
+        if (torrServerInstallButtonsDisabled && (event.name === 'torrserver_gst_primary' || event.name === 'torrserver_gst_update')) return
 
         if (name === 'lampa_next') {
             if (event.name === 'lampa_next_torrserver_gst') {
