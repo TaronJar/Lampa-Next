@@ -207,6 +207,10 @@ function initCardPreview(){
     }
 
     function show(card){
+        if (Lampa.Storage.get('lampa_next_card_preview', true) === false) {
+            hide()
+            return
+        }
         if(!card || !card.isConnected || !card.classList.contains('card')) return
         if(card.classList.contains('card--category') || card.classList.contains('card--wide') || card.classList.contains('card--collection') || card.classList.contains('card--explorer')) {
             hide()
@@ -609,6 +613,19 @@ function init(){
             }
         })
     }
+
+    Lampa.SettingsApi.addParam({
+        component: 'lampa_next_interface',
+        param: {
+            name: 'lampa_next_card_preview',
+            type: 'trigger',
+            default: true
+        },
+        field: {
+            name: 'Предпросмотр карточек',
+            description: 'Показывать компактное окно с постером, жанрами и описанием при наведении или перемещении фокуса по карточкам.'
+        }
+    })
 
     Lampa.SettingsApi.addParam({
         component: 'lampa_next_interface',
