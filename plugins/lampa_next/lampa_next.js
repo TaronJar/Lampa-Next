@@ -31,7 +31,22 @@ function init(){
     }
 
     // Вложенные разделы Lampa Next. Они не регистрируются как пункты главного меню.
-    ;['content', 'security'].forEach(section => {
+    ;['content', 'security', 'interface'].forEach(section => {
+        const sections = {
+            content: {
+                name: 'Контент',
+                description: 'Управление цензурой и отображением контента.'
+            },
+            security: {
+                name: 'Безопасность',
+                description: 'Настройки защиты и фильтрации сторонних плагинов.'
+            },
+            interface: {
+                name: 'Интерфейс',
+                description: 'История изменений внешнего вида и элементов управления.'
+            }
+        }
+
         Lampa.SettingsApi.addParam({
             component,
             param: {
@@ -39,13 +54,31 @@ function init(){
                 type: 'button',
                 layout: 'folder'
             },
-            field: {
-                name: section === 'content' ? 'Контент' : 'Безопасность',
-                description: section === 'content'
-                    ? 'Управление цензурой и отображением ЛГБТ-контента.'
-                    : 'Настройки защиты и фильтрации сторонних плагинов.'
-            }
+            field: sections[section]
         })
+    })
+
+    Lampa.SettingsApi.addParam({
+        component: 'lampa_next_interface',
+        param: {
+            name: 'lampa_next_interface_title',
+            type: 'title'
+        },
+        field: {
+            name: 'Изменения интерфейса'
+        }
+    })
+
+    Lampa.SettingsApi.addParam({
+        component: 'lampa_next_interface',
+        param: {
+            name: 'lampa_next_interface_101',
+            type: 'static'
+        },
+        field: {
+            name: 'Версия 1.0.1',
+            description: 'Добавлен отдельный раздел «Интерфейс» для просмотра истории изменений внешнего вида Lampa Next.'
+        }
     })
 
     Lampa.SettingsApi.addParam({
