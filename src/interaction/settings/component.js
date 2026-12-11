@@ -82,6 +82,14 @@ function Component(name, component_params = {}){
             completed: 'settings_server_gst_progress_completed',
             failed: 'settings_server_gst_progress_failed'
         };
+        if (progress.phase === 'completed') {
+            box.addClass('hide');
+            title.text('');
+            details.text('');
+            bar.css('width', '0%');
+            return;
+        }
+
         const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
         const label = Lang.translate(labels[progress.phase] || 'settings_server_gst_progress_preparing');
         title.text(progress.phase === 'downloading' && progress.total ? label + ' · ' + percent + '%' : label);
@@ -225,7 +233,6 @@ function Component(name, component_params = {}){
 
             if (name === 'torrserver_gst_install' || name === 'torrserver_gst_update') {
                 updateTorrServerInstallProgress({ phase: 'checking' })
-                removeProgressListener = window.lampaDesktop.onTorrServerInstallProgress(updateTorrServerInstallProgress)
                 result = await window.lampaDesktop.torrServerInstall()
                 installCompleted = true
             }
@@ -308,6 +315,15 @@ function Component(name, component_params = {}){
         Params.bind(comp.find('.selector'), comp)
 
         Params.listener.follow('button', onManagerButton)
+
+        if (window.lampaDesktop && window.lampaDesktop.onTorrServerInstallProgress) {
+            removeProgressListener = window.lampaDesktop.onTorrServerInstallProgress(updateTorrServerInstallProgress)
+            if (window.lampaDesktop.torrServerInstallProgress) {
+                window.lampaDesktop.torrServerInstallProgress().then(progress => {
+                    if (progress && comp) updateTorrServerInstallProgress(progress)
+                }).catch(() => {})
+            }
+        }
 
         if(Platform.is('electron') && window.lampaDesktop && window.lampaDesktop.platform === 'win32' && window.lampaDesktop.arch === 'x64') refreshTorrServerManager()
 
@@ -425,6 +441,10 @@ function Component(name, component_params = {}){
 
         Params.listener.remove('update_scroll',updateScroll)
         Params.listener.remove('button', onManagerButton)
+        if (removeProgressListener) {
+            removeProgressListener()
+            removeProgressListener = null
+        }
     }
 
     this.destroy = destroy
