@@ -13,6 +13,7 @@ function Component(name, component_params = {}){
     let last
     let managerStatus = null
     let managerBusy = false
+    let removeProgressListener = null
 
     const TORRSERVER_LOCAL_URL = 'http://127.0.0.1:8090'
     const TORRSERVER_CONNECTION_BACKUP = 'lampa_next_torrserver_connection_backup'
@@ -214,7 +215,6 @@ function Component(name, component_params = {}){
         if (managerBusy || !window.lampaDesktop) return
         managerBusy = true
 
-        let removeProgressListener = null
         let installCompleted = false
 
         try {
