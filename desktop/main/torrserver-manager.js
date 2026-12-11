@@ -31,6 +31,8 @@ function createTorrServerManager(userDataPath, shell) {
     let latestReleaseCache = null;
     let latestReleaseCheckedAt = 0;
     let operation = Promise.resolve();
+    let installInProgress = false;
+    let installProgressState = null;
 
     function ensureDirectories() {
         fs.mkdirSync(configPath, { recursive: true });
@@ -465,10 +467,16 @@ function createTorrServerManager(userDataPath, shell) {
     }
 
     async function install(onProgress) {
+        if (installInProgress) throw new Error('Установка TorrServer GST уже выполняется.');
+        installInProgress = true;
+        installProgressState = { phase: 'checking', percent: 0 };
+
         return serialize(async () => {
             const report = (phase, extra = {}) => {
-                if (typeof onProgress !== 'function') return;
-                try { onProgress({ phase, ...extra }); } catch (_) {}
+                installProgressState = { phase, ...extra };
+                if (typeof onProgress === 'function') {
+                    try { onProgress(installProgressState); } catch (_) {}
+                }
             };
 
             report('checking');
@@ -514,8 +522,22 @@ function createTorrServerManager(userDataPath, shell) {
             await startInternal();
             writeState({ ...readState(), autoStart: true });
             report('completed', { percent: 100 });
-            return status();
+            const result = await status();
+            installProgressState = null;
+            installInProgress = false;
+            return result;
+        }).catch(error => {
+            installProgressState = { phase: 'failed', message: error.message || 'Установка не выполнена.' };
+            if (typeof onProgress === 'function') {
+                try { onProgress(installProgressState); } catch (_) {}
+            }
+            installInProgress = false;
+            throw error;
         });
+    }
+
+    function getInstallProgress() {
+        return installProgressState ? { ...installProgressState } : null;
     }
 
     function start() {
@@ -595,6 +617,7 @@ function createTorrServerManager(userDataPath, shell) {
         status,
         checkUpdates,
         install,
+        getInstallProgress,
         start,
         stop,
         restart,
