@@ -16,10 +16,11 @@ function initCardPreview(){
             position: fixed;
             z-index: 99999;
             display: flex;
+            flex-direction: column;
             width: 350px;
             min-height: 176px;
             padding: 12px;
-            gap: 14px;
+            gap: 10px;
             box-sizing: border-box;
             color: #fff;
             background: rgba(25, 27, 30, .97);
@@ -37,9 +38,10 @@ function initCardPreview(){
             visibility: visible;
         }
         .lampa-next-card-preview__poster {
-            width: 92px;
-            min-width: 92px;
-            height: 138px;
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
             object-fit: cover;
             border-radius: 7px;
             background: rgba(255,255,255,.08);
@@ -159,7 +161,11 @@ function initCardPreview(){
             meta.textContent = metaParts.join(' · ')
             rating.textContent = score > 0 ? '★ ' + score.toFixed(1) : ''
             description.textContent = data.overview || data.description || ''
-            poster.src = image && image.src && !image.src.endsWith('img_load.svg') ? image.src : ''
+            const backdrop = data.backdrop_path || data.backdrop || data.still_path || data.backdrop_url || ''
+            const backdropUrl = backdrop
+                ? (/^https?:\/\//i.test(backdrop) ? backdrop : 'https://image.tmdb.org/t/p/w780' + (backdrop.charAt(0) === '/' ? backdrop : '/' + backdrop))
+                : ''
+            poster.src = backdropUrl || (image && image.src && !image.src.endsWith('img_load.svg') ? image.src : '')
             poster.style.display = poster.src ? '' : 'none'
 
             position(card)
