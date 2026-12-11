@@ -29,7 +29,10 @@ function url(){
  * @returns {string}
  */
 function ordinaryIp(){
-    return Storage.get('torrserver_url') || Storage.get('torrserver_url_two')
+    let one = Storage.get('torrserver_url')
+    let two = Storage.get('torrserver_url_two')
+
+    return Storage.field('torrserver_use_link') == 'two' ? two || one : one || two
 }
 
 /**
