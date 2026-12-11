@@ -18,7 +18,9 @@ function initCardPreview(){
             display: flex;
             flex-direction: column;
             width: 350px;
-            min-height: 176px;
+            height: 430px;
+            min-height: 430px;
+            max-height: 430px;
             padding: 12px;
             gap: 10px;
             box-sizing: border-box;
@@ -39,18 +41,22 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__poster {
             display: block;
+            display: block;
+            flex: 0 0 184px;
             width: 100%;
-            height: auto;
-            aspect-ratio: 16 / 9;
+            height: 184px;
             object-fit: cover;
             border-radius: 7px;
             background: rgba(255,255,255,.08);
         }
         .lampa-next-card-preview__content {
             min-width: 0;
+            min-height: 0;
+            flex: 1;
             display: flex;
             flex-direction: column;
-            align-items: flex-start;
+            align-items: stretch;
+            overflow: hidden;
         }
         .lampa-next-card-preview__title {
             width: 100%;
@@ -75,14 +81,27 @@ function initCardPreview(){
             font-weight: 700;
         }
         .lampa-next-card-preview__description {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
             margin-top: 8px;
             color: rgba(255,255,255,.82);
             font-size: 11px;
             line-height: 1.4;
-            display: -webkit-box;
-            -webkit-line-clamp: 4;
-            -webkit-box-orient: vertical;
             overflow: hidden;
+        }
+        .lampa-next-card-preview__description-track {
+            display: block;
+            white-space: normal;
+            will-change: transform;
+        }
+        .lampa-next-card-preview__description-track.is-scrolling {
+            animation: lampa-next-preview-scroll var(--scroll-duration) linear infinite;
+        }
+        @keyframes lampa-next-preview-scroll {
+            from { transform: translateY(0); }
+            to { transform: translateY(calc(-1 * var(--scroll-distance))); }
         }
         @media (prefers-reduced-motion: reduce) {
             .lampa-next-card-preview { transition: none; }
@@ -160,7 +179,22 @@ function initCardPreview(){
             title.textContent = name
             meta.textContent = metaParts.join(' · ')
             rating.textContent = score > 0 ? '★ ' + score.toFixed(1) : ''
-            description.textContent = data.overview || data.description || ''
+            description.innerHTML = ''
+            const descriptionTrack = document.createElement('div')
+            descriptionTrack.className = 'lampa-next-card-preview__description-track'
+            descriptionTrack.textContent = data.overview || data.description || ''
+            description.appendChild(descriptionTrack)
+            descriptionTrack.classList.remove('is-scrolling')
+            descriptionTrack.style.removeProperty('--scroll-distance')
+            descriptionTrack.style.removeProperty('--scroll-duration')
+            requestAnimationFrame(()=>{
+                const overflow = descriptionTrack.scrollHeight - description.clientHeight
+                if(overflow > 2){
+                    descriptionTrack.style.setProperty('--scroll-distance', overflow + 'px')
+                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(5, overflow / 18) + 's')
+                    descriptionTrack.classList.add('is-scrolling')
+                }
+            })
             const backdrop = data.backdrop_path || data.backdrop || data.still_path || data.backdrop_url || ''
             const backdropUrl = backdrop
                 ? (/^https?:\/\//i.test(backdrop) ? backdrop : 'https://image.tmdb.org/t/p/w780' + (backdrop.charAt(0) === '/' ? backdrop : '/' + backdrop))
