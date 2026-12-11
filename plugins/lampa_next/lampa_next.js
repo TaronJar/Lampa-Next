@@ -15,7 +15,7 @@ function init(){
 
 
     // TorrServer GST открывается вложенным разделом из настроек Lampa Next.
-    if (window.lampaDesktop && window.lampaDesktop.platform === 'win32' && window.lampaDesktop.arch === 'x64' && Lampa.SettingsApi.getComponent && Lampa.SettingsApi.getComponent('torrserver_gst')) {
+    if (window.lampaDesktop && window.lampaDesktop.platform === 'win32' && window.lampaDesktop.arch === 'x64') {
         Lampa.SettingsApi.addParam({
             component,
             param: {
