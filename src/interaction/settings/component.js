@@ -5,6 +5,7 @@ import Params from '../settings/params'
 import Platform from '../../core/platform.js'
 import Api from './api'
 import Storage from '../../core/storage/storage'
+import Lang from '../../core/lang'
 
 function Component(name, component_params = {}){
     let scrl = new Scroll({mask: true, over:true, step: 200})
@@ -31,19 +32,26 @@ function Component(name, component_params = {}){
     }
 
     function updateTorrServerManager(status, message) {
-        if (!comp || !status) return
+        if (!comp) return
+
+        if (!status) {
+            if (message) comp.find('.torrserver-gst-manager__status').text(message)
+            return
+        }
 
         managerStatus = status
 
         let state = !status.installed
-            ? 'Не установлен'
-            : status.running ? 'Запущен' : 'Остановлен'
+            ? Lang.translate('settings_server_gst_state_missing')
+            : status.running
+                ? Lang.translate('settings_server_gst_state_running')
+                : Lang.translate('settings_server_gst_state_stopped')
 
-        let details = 'Состояние: ' + state
-        if (status.version) details += ' · Версия: ' + status.version
-        if (status.updateAvailable) details += ' · Доступно обновление: ' + status.latestVersion
-        else if (status.latestVersion) details += ' · Последняя версия: ' + status.latestVersion
-        if (status.updateError) details += ' · Проверка обновлений: ' + status.updateError
+        let details = Lang.translate('settings_server_gst_state') + ': ' + state
+        if (status.version) details += ' · ' + Lang.translate('settings_server_gst_version') + ': ' + status.version
+        if (status.updateAvailable) details += ' · ' + Lang.translate('settings_server_gst_update_available') + ': ' + status.latestVersion
+        else if (status.latestVersion) details += ' · ' + Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
+        if (status.updateError) details += ' · ' + status.updateError
         if (message) details += ' · ' + message
 
         comp.find('.torrserver-gst-manager__status').text(details)
@@ -59,7 +67,7 @@ function Component(name, component_params = {}){
         comp.find('[data-name="torrserver_gst_uninstall"]').toggleClass('hide', !status.installed)
 
         comp.find('[data-name="torrserver_gst_autostart"] .settings-param__name')
-            .text('Автозапуск: ' + (status.autoStart ? 'включён' : 'выключен'))
+            .text(Lang.translate(status.autoStart ? 'settings_server_gst_autostart_enabled' : 'settings_server_gst_autostart_disabled'))
     }
 
     function connectLocalTorrServer() {
