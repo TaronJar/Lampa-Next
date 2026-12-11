@@ -51,6 +51,28 @@ function init(){
     Lampa.SettingsApi.addParam({
         component: 'lampa_next_content',
         param: {
+            name: 'lampa_next_content_title',
+            type: 'title'
+        },
+        field: {
+            name: 'Контент'
+        }
+    })
+
+    Lampa.SettingsApi.addParam({
+        component: 'lampa_next_security',
+        param: {
+            name: 'lampa_next_security_title',
+            type: 'title'
+        },
+        field: {
+            name: 'Безопасность'
+        }
+    })
+
+    Lampa.SettingsApi.addParam({
+        component: 'lampa_next_content',
+        param: {
             name: 'lampa_next_show_adult',
             type: 'trigger',
             default: false
