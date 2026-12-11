@@ -73,9 +73,26 @@ jobs:
         run: |
           $version = $env:RELEASE_TAG -replace '^v', ''
           $assetName = "Lampa-Next-Setup-$version.exe"
-          $assets = gh release view "$env:RELEASE_TAG" --json assets --jq '.assets[].name'
-          if ($assets -contains $assetName) {
-            gh release delete-asset "$env:RELEASE_TAG" $assetName --yes
+          $releaseOutput = gh release view "$env:RELEASE_TAG" --json assets --jq '.assets[].name' 2>&1
+          $releaseExitCode = $LASTEXITCODE
+
+          if ($releaseExitCode -eq 0) {
+            if ($releaseOutput -contains $assetName) {
+              gh release delete-asset "$env:RELEASE_TAG" $assetName --yes
+              if ($LASTEXITCODE -ne 0) {
+                throw "Failed to remove existing asset $assetName."
+              }
+              Write-Host "Removed existing installer asset: $assetName"
+            }
+            else {
+              Write-Host "No existing installer asset to remove."
+            }
+          }
+          elseif (($releaseOutput -join "`n") -match 'release not found') {
+            Write-Host "Release $env:RELEASE_TAG does not exist yet. Skipping asset cleanup for the first publication."
+          }
+          else {
+            throw "Unable to inspect release $env:RELEASE_TAG. gh exit code: $releaseExitCode. $($releaseOutput -join ' ')"
           }
 
       - name: Build installer and update metadata
