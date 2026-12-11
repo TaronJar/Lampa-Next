@@ -31,6 +31,45 @@ function Component(name, component_params = {}){
         })
     }
 
+    function formatTorrServerBytes(value) {
+        if (!Number.isFinite(value) || value <= 0) return '0 МБ';
+        const mb = value / 1024 / 1024;
+        return mb >= 100 ? Math.round(mb) + ' МБ' : mb.toFixed(1).replace('.', ',') + ' МБ';
+    }
+
+    function updateTorrServerInstallProgress(progress) {
+        if (!comp || !progress) return;
+
+        const box = comp.find('.torrserver-gst-manager__progress');
+        const title = comp.find('.torrserver-gst-manager__progress-title');
+        const details = comp.find('.torrserver-gst-manager__progress-details');
+        const bar = comp.find('.torrserver-gst-manager__progress-bar');
+        const labels = {
+            checking: 'settings_server_gst_progress_checking',
+            preparing: 'settings_server_gst_progress_preparing',
+            downloading: 'settings_server_gst_progress_downloading',
+            verifying: 'settings_server_gst_progress_verifying',
+            installing: 'settings_server_gst_progress_installing',
+            starting: 'settings_server_gst_progress_starting',
+            completed: 'settings_server_gst_progress_completed',
+            failed: 'settings_server_gst_progress_failed'
+        };
+        const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
+        const label = Lang.translate(labels[progress.phase] || 'settings_server_gst_progress_preparing');
+        title.text(progress.phase === 'downloading' && progress.total ? label + ' · ' + percent + '%' : label);
+        bar.css('width', percent + '%');
+
+        let info = '';
+        if (progress.phase === 'downloading') {
+            info = formatTorrServerBytes(progress.received) + ' / ' + (progress.total ? formatTorrServerBytes(progress.total) : '—');
+            if (progress.speed > 0) info += ' · ' + formatTorrServerBytes(progress.speed) + '/с';
+            if (Number.isFinite(progress.eta)) info += ' · ' + progress.eta + ' с';
+        }
+        else if (progress.phase === 'failed' && progress.message) info = progress.message;
+        details.text(info);
+        box.removeClass('hide');
+    }
+
     function updateTorrServerManager(status, message) {
         if (!comp) return
 
@@ -106,11 +145,17 @@ function Component(name, component_params = {}){
         if (managerBusy || !window.lampaDesktop) return
         managerBusy = true
 
+        let removeProgressListener = null
+
         try {
             let result
             let message = ''
 
-            if (name === 'torrserver_gst_install') result = await window.lampaDesktop.torrServerInstall()
+            if (name === 'torrserver_gst_install' || name === 'torrserver_gst_update') {
+                updateTorrServerInstallProgress({ phase: 'checking' })
+                removeProgressListener = window.lampaDesktop.onTorrServerInstallProgress(updateTorrServerInstallProgress)
+                result = await window.lampaDesktop.torrServerInstall()
+            }
             else if (name === 'torrserver_gst_start') result = await window.lampaDesktop.torrServerStart()
             else if (name === 'torrserver_gst_stop') result = await window.lampaDesktop.torrServerStop()
             else if (name === 'torrserver_gst_restart') result = await window.lampaDesktop.torrServerRestart()
@@ -129,9 +174,13 @@ function Component(name, component_params = {}){
             }
         }
         catch (error) {
+            if (name === 'torrserver_gst_install' || name === 'torrserver_gst_update') {
+                updateTorrServerInstallProgress({ phase: 'failed', message: error.message || 'Операция не выполнена.' })
+            }
             await refreshTorrServerManager(error.message || 'Операция не выполнена.')
         }
         finally {
+            if (removeProgressListener) removeProgressListener()
             managerBusy = false
         }
     }
