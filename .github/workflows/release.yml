@@ -90,6 +90,7 @@ jobs:
           }
           elseif (($releaseOutput -join "`n") -match 'release not found') {
             Write-Host "Release $env:RELEASE_TAG does not exist yet. Skipping asset cleanup for the first publication."
+            $global:LASTEXITCODE = 0
           }
           else {
             throw "Unable to inspect release $env:RELEASE_TAG. gh exit code: $releaseExitCode. $($releaseOutput -join ' ')"
