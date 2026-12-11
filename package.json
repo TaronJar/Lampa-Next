@@ -94,7 +94,7 @@
       "provider": "github",
       "owner": "TaronJar",
       "repo": "Lampa-Next",
-      "releaseType": "draft"
+      "releaseType": "release"
     }
   }
 }
