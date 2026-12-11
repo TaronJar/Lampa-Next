@@ -380,7 +380,7 @@ function createTorrServerManager(userDataPath, shell) {
             gstAvailable: detected.gstAvailable,
             serverType,
             serverVersion: detected.version,
-            externalServer: detected.type !== 'none' && !managedProcess,
+            externalServer: detected.type !== 'none' && !(managedProcess && detected.type === 'gst'),
             managedProcess,
             managedRunning: managedProcess && detected.type === 'gst',
             version: state.version || '',
