@@ -4,10 +4,22 @@ const { app, BrowserWindow, dialog, ipcMain, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
+// Lampa Next: отдельная папка пользовательских данных
+app.setName('Lampa Next');
+
+const userDataPath = path.join(
+    app.getPath('appData'),
+    'Lampa Next'
+);
+
+fs.mkdirSync(userDataPath, { recursive: true });
+app.setPath('userData', userDataPath);
+
+
 let mainWindow;
 
 const appEntry = path.resolve(__dirname, '../../build/web/index.html');
-const logoPath = path.resolve(__dirname, '../assets/logo.png');
+const iconPath = path.resolve(__dirname, '../assets/icon.ico');
 
 function createWindow() {
     if (!fs.existsSync(appEntry)) {
@@ -28,7 +40,7 @@ function createWindow() {
         show: false,
         autoHideMenuBar: true,
         backgroundColor: '#1d1f20',
-        ...(fs.existsSync(logoPath) ? { icon: logoPath } : {}),
+        ...(fs.existsSync(iconPath) ? { icon: iconPath } : {}),
         ...(process.platform === 'win32' ? {
             titleBarStyle: 'hidden'
         } : {}),
