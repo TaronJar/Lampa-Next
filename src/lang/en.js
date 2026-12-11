@@ -1508,7 +1508,7 @@ export default {
     settings_server_gst_logs_descr: 'View the server log to help diagnose errors.',
     settings_server_gst_uninstall: 'Uninstall TorrServer GST',
     settings_server_gst_uninstall_descr: 'Remove the executable. Server settings and data will be kept.',
-    settings_server_gst_more_descr: 'Additional actions and diagnostics.
+    settings_server_gst_more_descr: 'Additional actions and diagnostics.',
     
     settings_server_gts_descr: 'Automatically convert video to a compatible format when needed.',
 	settings_server_tracktimecode: 'Enable TrackTimecode',
