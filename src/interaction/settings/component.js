@@ -110,12 +110,20 @@ function Component(name, component_params = {}){
 
         comp.find('.torrserver-gst-manager__status').text(details)
         comp.find('.torrserver-gst-manager__updates').text(updates).toggleClass('hide', !updates)
-        comp.find('[data-name="torrserver_gst_install"]').toggleClass('hide', status.installed || status.serverType !== 'none')
-        comp.find('[data-name="torrserver_gst_start"]').toggleClass('hide', !status.installed || status.serverType !== 'none')
-        comp.find('[data-name="torrserver_gst_stop"]').toggleClass('hide', !status.installed || !status.running || !status.managedProcess)
-        comp.find('[data-name="torrserver_gst_restart"]').toggleClass('hide', !status.installed || !status.managedProcess)
-        comp.find('[data-name="torrserver_gst_update"]').toggleClass('hide', !status.installed || !status.updateAvailable || status.serverType !== 'none')
+        const canManage = status.serverType === 'none'
+        const primary = !status.installed
+            ? 'settings_server_gst_install'
+            : status.running && status.managedProcess
+                ? 'settings_server_gst_stop'
+                : 'settings_server_gst_start'
+        const showPrimary = canManage && (!status.installed || !status.running || status.managedProcess)
+
+        comp.find('[data-name="torrserver_gst_primary"]').toggleClass('hide', !showPrimary)
+        comp.find('.torrserver-gst-manager__primary-label').text(Lang.translate(primary))
+        comp.find('[data-name="torrserver_gst_update"]').toggleClass('hide', !status.installed || !status.updateAvailable || !canManage)
         comp.find('[data-name="torrserver_gst_autostart"]').toggleClass('hide', !status.installed)
+        comp.find('.torrserver-gst-manager__advanced-toggle').toggleClass('hide', !status.installed)
+        comp.find('[data-name="torrserver_gst_restart"]').toggleClass('hide', !status.installed || !status.managedProcess)
         comp.find('[data-name="torrserver_gst_folder"]').toggleClass('hide', !status.installed)
         comp.find('[data-name="torrserver_gst_logs"]').toggleClass('hide', !status.installed)
         comp.find('[data-name="torrserver_gst_uninstall"]').toggleClass('hide', !status.installed)
@@ -151,6 +159,20 @@ function Component(name, component_params = {}){
             let result
             let message = ''
 
+            if (name === 'torrserver_gst_advanced') {
+                const advanced = comp.find('.torrserver-gst-manager__advanced')
+                const expanded = advanced.hasClass('hide')
+                advanced.toggleClass('hide', !expanded)
+                comp.find('.torrserver-gst-manager__advanced-toggle .settings-param__name')
+                    .text(Lang.translate(expanded ? 'settings_server_gst_less' : 'settings_server_gst_more'))
+                return
+            }
+            else if (name === 'torrserver_gst_primary') {
+                if (!managerStatus?.installed) name = 'torrserver_gst_install'
+                else if (managerStatus.running && managerStatus.managedProcess) name = 'torrserver_gst_stop'
+                else name = 'torrserver_gst_start'
+            }
+
             if (name === 'torrserver_gst_install' || name === 'torrserver_gst_update') {
                 updateTorrServerInstallProgress({ phase: 'checking' })
                 removeProgressListener = window.lampaDesktop.onTorrServerInstallProgress(updateTorrServerInstallProgress)
@@ -159,7 +181,6 @@ function Component(name, component_params = {}){
             else if (name === 'torrserver_gst_start') result = await window.lampaDesktop.torrServerStart()
             else if (name === 'torrserver_gst_stop') result = await window.lampaDesktop.torrServerStop()
             else if (name === 'torrserver_gst_restart') result = await window.lampaDesktop.torrServerRestart()
-            else if (name === 'torrserver_gst_check') result = await window.lampaDesktop.torrServerStatus()
             else if (name === 'torrserver_gst_autostart') result = await window.lampaDesktop.torrServerAutoStart(!managerStatus?.autoStart)
             else if (name === 'torrserver_gst_folder') result = await window.lampaDesktop.torrServerOpenFolder()
             else if (name === 'torrserver_gst_logs') result = await window.lampaDesktop.torrServerOpenLogs()
