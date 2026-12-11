@@ -327,18 +327,29 @@ function initCardPreview(){
         if(elem.lampaNextPreviewBound) return
         elem.lampaNextPreviewBound = true
 
+        // В некоторых разделах Lampa событие фокуса получает selector-обёртка,
+        // а сама карточка находится внутри неё.
+        function getSelectorCard(){
+            if(elem.classList.contains('card')) return elem
+            return (elem.closest && elem.closest('.card')) || (elem.querySelector && elem.querySelector('.card')) || null
+        }
+
         elem.addEventListener('hover:focus', ()=>{
-            if(elem.classList.contains('card')) show(elem)
+            const card = getSelectorCard()
+            if(card) show(card)
             else hide()
         })
 
         elem.addEventListener('hover:hover', ()=>{
-            if(elem.classList.contains('card')) show(elem)
+            const card = getSelectorCard()
+            if(card) show(card)
         })
 
-        if(elem.classList.contains('card')){
-            elem.addEventListener('mouseleave', ()=>{
-                if(activeCard === elem) hide()
+        const card = getSelectorCard()
+        if(card && !card.lampaNextPreviewLeaveBound){
+            card.lampaNextPreviewLeaveBound = true
+            card.addEventListener('mouseleave', ()=>{
+                if(activeCard === card) hide()
             })
         }
     }
