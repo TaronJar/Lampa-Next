@@ -56,12 +56,21 @@ function Component(name, component_params = {}){
         let details = Lang.translate('settings_server_gst_state') + ': ' + state
         const detectedVersion = status.serverVersion || status.version
         if (detectedVersion) details += ' · ' + Lang.translate('settings_server_gst_version') + ': ' + detectedVersion
-        if (status.updateAvailable) details += ' · ' + Lang.translate('settings_server_gst_update_available') + ': ' + status.latestVersion
-        else if (status.latestVersion) details += ' · ' + Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
-        if (status.updateError) details += ' · ' + status.updateError
         if (message) details += ' · ' + message
 
+        let updates = ''
+        if (status.updateError) {
+            updates = Lang.translate('settings_server_gst_update_check_failed') + ': ' + status.updateError
+        }
+        else if (status.updateAvailable) {
+            updates = Lang.translate('settings_server_gst_update_available') + ': ' + status.latestVersion
+        }
+        else if (status.latestVersion) {
+            updates = Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
+        }
+
         comp.find('.torrserver-gst-manager__status').text(details)
+        comp.find('.torrserver-gst-manager__updates').text(updates).toggleClass('hide', !updates)
         comp.find('[data-name="torrserver_gst_install"]').toggleClass('hide', status.installed || status.serverType !== 'none')
         comp.find('[data-name="torrserver_gst_start"]').toggleClass('hide', !status.installed || status.serverType !== 'none')
         comp.find('[data-name="torrserver_gst_stop"]').toggleClass('hide', !status.installed || !status.running || !status.managedProcess)
