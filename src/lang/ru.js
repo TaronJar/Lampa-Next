@@ -307,7 +307,6 @@ export default {
     settings_server_gst_check: 'Проверить обновления',
     settings_server_gst_update: 'Установить обновление',
     settings_server_gst_autostart: 'Автозапуск',
-    settings_server_gst_connect: 'Подключить локальный TorrServer и включить транскодирование',
     settings_server_gst_folder: 'Открыть папку TorrServer',
     settings_server_gst_logs: 'Открыть журнал',
     settings_server_gst_uninstall: 'Удалить TorrServer GST',
