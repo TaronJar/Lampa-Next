@@ -12,6 +12,7 @@ import settings_main from '../templates/settings/main'
 import settings_interface from '../templates/settings/interface'
 import settings_parser from '../templates/settings/parser'
 import settings_server from '../templates/settings/server'
+import settings_torrserver_gst from '../templates/settings/torrserver_gst'
 import settings_player from '../templates/settings/player'
 import settings_more from '../templates/settings/more'
 import settings_tmdb from '../templates/settings/tmdb'
@@ -154,6 +155,7 @@ let templates = {
     settings_interface,
     settings_parser,
     settings_server,
+    settings_torrserver_gst,
     settings_player,
     settings_more,
     settings_tmdb,
