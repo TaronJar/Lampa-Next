@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const https = require('node:https');
 const http = require('node:http');
+const net = require('node:net');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
@@ -232,6 +233,23 @@ function createTorrServerManager(userDataPath, shell) {
         });
     }
 
+    function isPortOpen(timeout = 700) {
+        return new Promise(resolve => {
+            const socket = net.createConnection({ host: HOST, port: PORT });
+            let settled = false;
+            const finish = value => {
+                if (settled) return;
+                settled = true;
+                socket.destroy();
+                resolve(value);
+            };
+
+            socket.setTimeout(timeout, () => finish(false));
+            socket.once('connect', () => finish(true));
+            socket.once('error', () => finish(false));
+        });
+    }
+
     async function detectServer() {
         const [gst, ordinary] = await Promise.all([
             requestEndpoint('/gst/echo'),
@@ -252,6 +270,10 @@ function createTorrServerManager(userDataPath, shell) {
                 version: ordinary.body,
                 gstAvailable: false
             };
+        }
+
+        if (await isPortOpen()) {
+            return { type: 'other', version: '', gstAvailable: false };
         }
 
         return { type: 'none', version: '', gstAvailable: false };
@@ -293,6 +315,9 @@ function createTorrServerManager(userDataPath, shell) {
         }
         if (detected.type === 'ordinary') {
             throw new Error('На порту 8090 уже работает обычный TorrServer. Lampa Next не будет останавливать его или запускать второй сервер. Остановите обычный TorrServer либо измените его порт.');
+        }
+        if (detected.type === 'other') {
+            throw new Error('Порт 8090 занят другим приложением. Lampa Next не будет завершать неизвестный процесс. Освободите порт перед запуском TorrServer GST.');
         }
 
         if (serverProcess && serverProcess.exitCode === null) {
@@ -404,6 +429,9 @@ function createTorrServerManager(userDataPath, shell) {
             }
             if (detected.type === 'ordinary') {
                 throw new Error('На порту 8090 уже работает обычный TorrServer. Lampa Next не будет останавливать его. Остановите его или измените порт перед установкой GST.');
+            }
+            if (detected.type === 'other') {
+                throw new Error('Порт 8090 занят другим приложением. Освободите его перед установкой и запуском TorrServer GST.');
             }
             ensureDirectories();
 
