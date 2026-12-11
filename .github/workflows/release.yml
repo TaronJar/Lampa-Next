@@ -117,13 +117,13 @@ jobs:
           $releaseExitCode = $LASTEXITCODE
 
           if ($releaseExitCode -eq 0) {
-            $release = ($releaseOutput -join "\`n") | ConvertFrom-Json
+            $release = ($releaseOutput -join "`n") | ConvertFrom-Json
             if (-not $release.draft) {
               throw "Release $tag is already published. Refusing to overwrite a public release."
             }
             Write-Host "Reusing existing draft release $tag."
           }
-          elseif (($releaseOutput -join "\`n") -match '(?i)(HTTP 404|Not Found|404)') {
+          elseif (($releaseOutput -join "`n") -match '(?i)(HTTP 404|Not Found|404)') {
             Write-Host "Creating draft release $tag."
             gh release create "$tag" --draft --title "$title" --notes-file release-notes.md --verify-tag
             if ($LASTEXITCODE -ne 0) {
@@ -176,7 +176,7 @@ jobs:
             throw "Unable to inspect release $tag before publishing. $($releaseOutput -join ' ')"
           }
 
-          $release = ($releaseOutput -join "\`n") | ConvertFrom-Json
+          $release = ($releaseOutput -join "`n") | ConvertFrom-Json
           if (-not $release.isDraft) {
             throw "Release $tag is not a draft. Refusing to change its publication state."
           }
@@ -198,7 +198,7 @@ jobs:
             throw "Unable to verify published release $tag."
           }
 
-          $published = ($publishedOutput -join "\`n") | ConvertFrom-Json
+          $published = ($publishedOutput -join "`n") | ConvertFrom-Json
           if ($published.isDraft) {
             throw "Release $tag is still marked as draft after publishing."
           }
