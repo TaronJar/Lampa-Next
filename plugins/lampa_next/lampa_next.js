@@ -22,7 +22,7 @@ function init(){
                 name: 'lampa_next_torrserver_gst',
                 type: 'button',
                 layout: 'folder',
-                icon: `<svg width="37" height="37" viewBox="0 0 37 37" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="31" height="29" rx="4" stroke="white" stroke-width="2.5"/><path d="M10 12h17M10 19h17M10 26h9" stroke="white" stroke-width="2.5" stroke-linecap="round"/><circle cx="27" cy="26" r="2" fill="white"/></svg>`
+                icon: `<svg width="37" height="37" viewBox="0 0 37 37" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="5" width="27" height="8" rx="2.5" stroke="white" stroke-width="2.3"/><rect x="5" y="15" width="27" height="8" rx="2.5" stroke="white" stroke-width="2.3"/><rect x="5" y="25" width="27" height="7" rx="2.5" stroke="white" stroke-width="2.3"/><path d="M10 9h7M10 19h7M10 28.5h7" stroke="white" stroke-width="2.1" stroke-linecap="round"/><circle cx="27" cy="9" r="1.4" fill="white"/><circle cx="27" cy="19" r="1.4" fill="white"/><circle cx="27" cy="28.5" r="1.4" fill="white"/></svg>`
             },
             field: {
                 name: 'TorrServer GST',
@@ -32,7 +32,10 @@ function init(){
     }
 
     // Вложенные разделы Lampa Next. Они не регистрируются как пункты главного меню.
-    const folderIcon = `<svg width="37" height="37" viewBox="0 0 37 37" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="31" height="29" rx="4" stroke="white" stroke-width="2.5"/><path d="M10 12h17M10 19h17M10 26h9" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>`
+    const sectionIcons = {
+        content: `<svg width="37" height="37" viewBox="0 0 37 37" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="7" y="4" width="23" height="29" rx="3" stroke="white" stroke-width="2.3"/><path d="M12 11h13M12 17h13M12 23h13M12 28h8" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+        security: `<svg width="37" height="37" viewBox="0 0 37 37" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18.5 4.5c-7.1 0-12.5 5.5-12.5 12.2 0 4.1 2 7.4 5.2 9.5v4.3c0 1.1.9 2 2 2h10.6c1.1 0 2-.9 2-2v-4.3c3.2-2.1 5.2-5.4 5.2-9.5C31 10 25.6 4.5 18.5 4.5Z" stroke="white" stroke-width="2.3" stroke-linejoin="round"/><path d="M13.5 17.5v2M23.5 17.5v2M14 25h9M16 25l-1.5 3M21 25l1.5 3" stroke="white" stroke-width="2.3" stroke-linecap="round"/><path d="M9 9 6.5 6.5M28 9l2.5-2.5" stroke="white" stroke-width="2.1" stroke-linecap="round"/></svg>`
+    }
 
     ;['content', 'security'].forEach(section => {
         Lampa.SettingsApi.addParam({
@@ -41,7 +44,7 @@ function init(){
                 name: 'lampa_next_' + section,
                 type: 'button',
                 layout: 'folder',
-                icon: folderIcon
+                icon: sectionIcons[section]
             },
             field: {
                 name: section === 'content' ? 'Контент' : 'Безопасность',
