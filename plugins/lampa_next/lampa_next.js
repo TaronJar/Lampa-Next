@@ -50,7 +50,7 @@ function initCardPreview(){
             width: 70px;
             height: 105px;
             object-fit: cover;
-            border-radius: 0;
+            border-radius: 5px;
             background: rgba(255,255,255,.08);
         }
         .lampa-next-card-preview__content {
