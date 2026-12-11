@@ -11,3 +11,7 @@
     background-size: cover;
 }
 
+html.lampa-desktop:not(.lampa-desktop--fullscreen) .welcome {
+    top: -32px;
+    bottom: -32px;
+}
