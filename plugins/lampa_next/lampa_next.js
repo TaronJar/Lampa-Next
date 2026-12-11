@@ -51,7 +51,6 @@ function initCardPreview(){
             height: 105px;
             object-fit: cover;
             border-radius: 1.4em;
-            outline: 0.3em solid #fff;
             background: rgba(255,255,255,.08);
         }
         .lampa-next-card-preview__content {
@@ -285,6 +284,16 @@ function initCardPreview(){
         }
     }
 
+    // Скрываем предпросмотр сразу при активации карточки: Lampa может оставить
+    // предыдущую карточку в DOM во время перехода на страницу фильма.
+    document.addEventListener('click', event=>{
+        if(activeCard && event.target && event.target.closest && event.target.closest('.card')) hide()
+    }, true)
+
+    document.addEventListener('keydown', event=>{
+        if(activeCard && (event.key === 'Enter' || event.key === ' ')) hide()
+    }, true)
+
     document.querySelectorAll('.selector').forEach(bindSelector)
 
     const observer = new MutationObserver(mutations=>{
@@ -322,7 +331,7 @@ function initCardPreview(){
             const rect = posterElement.getBoundingClientRect()
             const outside = rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth
             if(outside) {
-                preview.classList.remove('is-visible')
+                hide()
                 return
             }
 
