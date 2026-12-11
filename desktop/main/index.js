@@ -64,7 +64,9 @@ function registerTorrServerHandlers() {
     const handlers = {
         'lampa-desktop:torrserver-status': () => torrServerManager.status(),
         'lampa-desktop:torrserver-check-updates': () => torrServerManager.checkUpdates(),
-        'lampa-desktop:torrserver-install': () => torrServerManager.install(),
+        'lampa-desktop:torrserver-install': (event) => torrServerManager.install(progress => {
+            if (!event.sender.isDestroyed()) event.sender.send('lampa-desktop:torrserver-install-progress', progress);
+        }),
         'lampa-desktop:torrserver-start': () => torrServerManager.start(),
         'lampa-desktop:torrserver-stop': () => torrServerManager.stop(),
         'lampa-desktop:torrserver-restart': () => torrServerManager.restart(),
