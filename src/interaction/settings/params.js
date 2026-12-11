@@ -327,6 +327,20 @@ function bind(elems, elems_html){
                 if(onChange) onChange(value)
         }
 
+        if(name == 'player_nw_path' && Platform.is('electron') && window.lampaDesktop){
+            window.lampaDesktop.selectExternalPlayer().then((result)=>{
+                if(!result || !result.name) return
+
+                Storage.set('player_nw_path', result.name)
+
+                update(elem,elems,elems_html)
+            }).catch((error)=>{
+                console.error('Desktop', 'Не удалось выбрать внешний плеер:', error)
+            })
+
+            return
+        }
+
         if(type == 'input'){
             Input.edit({
                 elem: elem,
