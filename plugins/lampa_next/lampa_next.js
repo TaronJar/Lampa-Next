@@ -191,7 +191,20 @@ function initCardPreview(){
             description.appendChild(descriptionTrack)
             description.style.display = descriptionText ? '' : 'none'
             requestAnimationFrame(()=>{
-                if(!descriptionTrack.isConnected) return
+                if(!descriptionTrack.isConnected || !descriptionText) return
+
+                // Высота описания заполняет остаток высоты постера с учётом заголовка и жанров.
+                const lineHeight = parseFloat(getComputedStyle(description).lineHeight) || 15.225
+                const titleStyle = getComputedStyle(title)
+                const metaStyle = getComputedStyle(meta)
+                const titleSpace = title.offsetHeight + (parseFloat(titleStyle.marginBottom) || 0)
+                const metaSpace = meta.offsetHeight + (parseFloat(metaStyle.marginBottom) || 0)
+                const descriptionMargin = parseFloat(getComputedStyle(description).marginTop) || 0
+                const availableHeight = Math.max(lineHeight, 105 - titleSpace - metaSpace - descriptionMargin)
+                const visibleLines = Math.max(1, Math.floor(availableHeight / lineHeight))
+                const viewportHeight = visibleLines * lineHeight
+                description.style.height = viewportHeight + 'px'
+
                 const overflow = descriptionLine.getBoundingClientRect().height - description.clientHeight
                 if(overflow > 2){
                     const clone = descriptionLine.cloneNode(true)
