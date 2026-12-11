@@ -63,6 +63,7 @@ function getExternalPlayerArgs(executablePath, mediaUrl) {
 function registerTorrServerHandlers() {
     const handlers = {
         'lampa-desktop:torrserver-status': () => torrServerManager.status(),
+        'lampa-desktop:torrserver-install-progress-state': () => torrServerManager.getInstallProgress(),
         'lampa-desktop:torrserver-check-updates': () => torrServerManager.checkUpdates(),
         'lampa-desktop:torrserver-install': (event) => torrServerManager.install(progress => {
             if (!event.sender.isDestroyed()) event.sender.send('lampa-desktop:torrserver-install-progress', progress);
