@@ -43,7 +43,10 @@ function init(){
                 icon: folderIcon
             },
             field: {
-                name: section === 'content' ? 'Контент' : 'Безопасность'
+                name: section === 'content' ? 'Контент' : 'Безопасность',
+                description: section === 'content'
+                    ? 'Управление отображением отдельных категорий контента.'
+                    : 'Настройки защиты и фильтрации сторонних плагинов.'
             }
         })
     })
