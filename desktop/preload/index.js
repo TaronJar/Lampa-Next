@@ -71,6 +71,7 @@ if (process.platform === 'win32') {
     function installDesktopLayout() {
         const root = document.documentElement;
         if (!root) return;
+        root.classList.add('lampa-desktop');
 
         let style = document.getElementById('lampa-desktop-layout');
 
