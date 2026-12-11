@@ -216,7 +216,9 @@ function Component(name, component_params = {}){
             else if (name === 'torrserver_gst_uninstall') result = await window.lampaDesktop.torrServerUninstall()
 
             if (result && typeof result.installed === 'boolean') {
-                updateTorrServerManager(result, message)
+                // Частичные ответы (например, переключение автозапуска) не должны
+                // стирать данные последней проверки обновлений.
+                updateTorrServerManager({ ...managerStatus, ...result }, message)
             }
             else {
                 await refreshTorrServerManager(message)
