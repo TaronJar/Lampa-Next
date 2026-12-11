@@ -79,7 +79,8 @@
       "icon": "desktop/assets/icon.ico",
       "target": [
         "nsis"
-      ]
+      ],
+      "verifyUpdateCodeSignature": false
     },
     "nsis": {
       "oneClick": false,
