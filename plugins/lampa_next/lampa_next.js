@@ -17,18 +17,18 @@ function initCardPreview(){
             z-index: 99999;
             display: flex;
             flex-direction: column;
-            width: 350px;
-            height: 430px;
-            min-height: 430px;
-            max-height: 430px;
-            padding: 12px;
-            gap: 10px;
+            width: 310px;
+            height: 350px;
+            min-height: 350px;
+            max-height: 350px;
+            padding: 10px;
+            gap: 9px;
             box-sizing: border-box;
             color: #fff;
-            background: rgba(25, 27, 30, .97);
-            border: 1px solid rgba(255,255,255,.12);
-            border-radius: 12px;
-            box-shadow: 0 12px 36px rgba(0,0,0,.48);
+            background: rgba(22, 24, 28, .98);
+            border: 1px solid rgba(255,255,255,.14);
+            border-radius: 14px;
+            box-shadow: 0 14px 38px rgba(0,0,0,.42);
             pointer-events: none;
             opacity: 0;
             visibility: hidden;
@@ -41,12 +41,11 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__poster {
             display: block;
-            display: block;
-            flex: 0 0 184px;
+            flex: 0 0 158px;
             width: 100%;
-            height: 184px;
+            height: 158px;
             object-fit: cover;
-            border-radius: 7px;
+            border-radius: 9px;
             background: rgba(255,255,255,.08);
         }
         .lampa-next-card-preview__content {
@@ -60,9 +59,9 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__title {
             width: 100%;
-            margin: 1px 0 7px;
-            font-size: 16px;
-            line-height: 1.25;
+            margin: 0 0 5px;
+            font-size: 15px;
+            line-height: 1.3;
             font-weight: 700;
             display: -webkit-box;
             -webkit-line-clamp: 2;
@@ -70,14 +69,15 @@ function initCardPreview(){
             overflow: hidden;
         }
         .lampa-next-card-preview__meta {
-            margin-bottom: 8px;
-            color: rgba(255,255,255,.68);
-            font-size: 12px;
+            margin-bottom: 5px;
+            color: rgba(255,255,255,.62);
+            font-size: 11px;
             line-height: 1.35;
         }
         .lampa-next-card-preview__rating {
             color: #f5c451;
-            font-size: 12px;
+            font-size: 11px;
+            line-height: 1.3;
             font-weight: 700;
         }
         .lampa-next-card-preview__description {
@@ -85,10 +85,10 @@ function initCardPreview(){
             flex: 1;
             min-height: 0;
             width: 100%;
-            margin-top: 8px;
-            color: rgba(255,255,255,.82);
-            font-size: 11px;
-            line-height: 1.4;
+            margin-top: 7px;
+            color: rgba(255,255,255,.78);
+            font-size: 10.5px;
+            line-height: 1.45;
             overflow: hidden;
         }
         .lampa-next-card-preview__description-track {
@@ -140,8 +140,8 @@ function initCardPreview(){
         if(!posterElement || !posterElement.isConnected) return
 
         const rect = posterElement.getBoundingClientRect()
-        const width = preview.offsetWidth || 350
-        const height = preview.offsetHeight || 176
+        const width = preview.offsetWidth || 310
+        const height = preview.offsetHeight || 350
 
         // Привязываем предпросмотр к обложке, не учитывая заголовок и подписи карточки.
         const left = rect.right - width / 2
