@@ -295,6 +295,7 @@ export default {
     settings_server_gst_version: 'Версия',
     settings_server_gst_update_available: 'Доступно обновление',
     settings_server_gst_latest: 'Последняя версия',
+    settings_server_gst_update_check_failed: 'Не удалось проверить обновления',
     settings_server_gst_autostart_enabled: 'Автозапуск: включён',
     settings_server_gst_autostart_disabled: 'Автозапуск: выключен',
     settings_server_gst_manager: 'Менеджер TorrServer GST',
