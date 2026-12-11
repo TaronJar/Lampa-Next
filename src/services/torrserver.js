@@ -15,10 +15,15 @@ let torrent_net = new Request()
  * @returns {void}
  */
 function init(){
+    // Переносим ранее выбранный дополнительный адрес в основное поле.
+    // Старые значения оставляем в Storage, но больше не используем переключатель ссылок.
+    if(Storage.field('torrserver_use_link') == 'two' && Storage.get('torrserver_url_two')){
+        Storage.set('torrserver_url', Storage.get('torrserver_url_two'))
+        Storage.set('torrserver_use_link', 'one')
+    }
+
     Storage.listener.follow('change', function (e) {
         if (e.name == 'torrserver_url') check(e.name)
-        if (e.name == 'torrserver_url_two') check(e.name)
-        if (e.name == 'torrserver_use_link') check(e.value == 'one' ? 'torrserver_url' : 'torrserver_url_two')
     })
 
     Settings.listener.follow('open', function (e){
@@ -26,11 +31,7 @@ function init(){
             Torserver.gstCheck()
         }
         else if(e.name == 'server'){
-            // Проверяем оба сохранённых адреса при каждом открытии раздела.
-            // Проверка выбранного адреса отдельно не должна оставлять второй
-            // индикатор в неопределённом состоянии.
             check('torrserver_url', false)
-            check('torrserver_url_two', false)
 
             if(!Torserver.gstExist()) e.body.find('[data-name="torrserver_gts"]').remove()
         }
