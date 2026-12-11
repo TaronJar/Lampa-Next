@@ -369,7 +369,7 @@ function Component(name, component_params = {}){
                 Navigator.move('down')
             },
             back: ()=>{
-                this.destroy()
+                destroy()
 
                 if(component_params.onBack) component_params.onBack()
                 else Controller.toggle('settings')
@@ -384,7 +384,7 @@ function Component(name, component_params = {}){
      */
     let destroyed = false
 
-    this.destroy = ()=>{
+    const destroy = ()=>{
         if(destroyed) return
         destroyed = true
 
@@ -397,6 +397,8 @@ function Component(name, component_params = {}){
         Params.listener.remove('update_scroll',updateScroll)
         Params.listener.remove('button', onManagerButton)
     }
+
+    this.destroy = destroy
 
     /**
      * Рендер
