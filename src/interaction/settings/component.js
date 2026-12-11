@@ -9,7 +9,7 @@ import Lang from '../../core/lang'
 
 function Component(name, component_params = {}){
     let scrl = new Scroll({mask: true, over:true, step: 200})
-    let comp = name === 'lampa_next_content' || name === 'lampa_next_security' ? $('<div></div>') : Template.get('settings_'+name)
+    let comp = ['lampa_next_content', 'lampa_next_security', 'lampa_next_interface'].includes(name) ? $('<div></div>') : Template.get('settings_'+name)
     let last
     let managerStatus = null
     let managerBusy = false
@@ -382,7 +382,7 @@ function Component(name, component_params = {}){
                 return
             }
 
-            if (event.name === 'lampa_next_content' || event.name === 'lampa_next_security') {
+            if (event.name === 'lampa_next_content' || event.name === 'lampa_next_security' || event.name === 'lampa_next_interface') {
                 if (component_params.onNavigate) component_params.onNavigate(event.name, event.name)
                 return
             }
