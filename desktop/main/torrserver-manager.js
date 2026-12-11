@@ -495,7 +495,7 @@ function createTorrServerManager(userDataPath, shell) {
             }
             ensureDirectories();
 
-            const tempPath = await downloadAndVerify(release, executablePath, onProgress);
+            const tempPath = await downloadAndVerify(release, executablePath, progress => report(progress.phase, progress));
             report('installing', { percent: 100 });
             const backupPath = executablePath + '.previous';
             try {
