@@ -56,6 +56,7 @@ function initCardPreview(){
             flex: 1;
             display: flex;
             flex-direction: column;
+            justify-content: space-between;
             align-items: stretch;
             overflow: hidden;
         }
@@ -84,9 +85,9 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__description {
             position: relative;
-            flex: 1;
-            min-height: 0;
+            flex: 0 0 auto;
             width: 100%;
+            height: 45.675px;
             margin-top: 7px;
             color: rgba(255,255,255,.78);
             font-size: 10.5px;
@@ -94,12 +95,18 @@ function initCardPreview(){
             overflow: hidden;
         }
         .lampa-next-card-preview__description-track {
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 3;
-            line-clamp: 3;
-            overflow: hidden;
+            display: block;
             white-space: normal;
+        }
+        .lampa-next-card-preview__description-track.is-scrolling {
+            animation: lampa-next-preview-scroll var(--scroll-duration) linear infinite;
+        }
+        .lampa-next-card-preview__description-line {
+            display: block;
+        }
+        @keyframes lampa-next-preview-scroll {
+            from { margin-top: 0; }
+            to { margin-top: calc(-1 * var(--scroll-distance)); }
         }
         @media (prefers-reduced-motion: reduce) {
             .lampa-next-card-preview { transition: none; }
@@ -180,8 +187,26 @@ function initCardPreview(){
             description.innerHTML = ''
             const descriptionTrack = document.createElement('div')
             descriptionTrack.className = 'lampa-next-card-preview__description-track'
-            descriptionTrack.textContent = data.overview || data.description || ''
+            const descriptionText = data.overview || data.description || ''
+            const descriptionLine = document.createElement('span')
+            descriptionLine.className = 'lampa-next-card-preview__description-line'
+            descriptionLine.textContent = descriptionText
+            descriptionTrack.appendChild(descriptionLine)
             description.appendChild(descriptionTrack)
+            description.style.display = descriptionText ? '' : 'none'
+            requestAnimationFrame(()=>{
+                if(!descriptionTrack.isConnected) return
+                const overflow = descriptionLine.getBoundingClientRect().height - description.clientHeight
+                if(overflow > 2){
+                    const clone = descriptionLine.cloneNode(true)
+                    clone.setAttribute('aria-hidden', 'true')
+                    descriptionTrack.appendChild(clone)
+                    const distance = descriptionLine.getBoundingClientRect().height
+                    descriptionTrack.style.setProperty('--scroll-distance', distance + 'px')
+                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(10, distance / 5) + 's')
+                    descriptionTrack.classList.add('is-scrolling')
+                }
+            })
 
             const posterPath = data.poster_path || data.poster || data.poster_url || data.cover || data.img || ''
             const backdropPath = data.backdrop_path || data.backdrop || data.still_path || data.backdrop_url || ''
