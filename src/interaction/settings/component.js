@@ -108,22 +108,20 @@ function Component(name, component_params = {}){
 
         managerStatus = status
 
-        let state = status.serverType === 'managed-gst'
-            ? Lang.translate('settings_server_gst_state_managed')
-            : status.serverType === 'external-gst'
-                ? Lang.translate('settings_server_gst_state_external')
-                : status.serverType === 'ordinary'
-                    ? Lang.translate('settings_server_gst_state_ordinary')
-                    : status.serverType === 'other'
-                        ? Lang.translate('settings_server_gst_state_conflict')
-                        : !status.installed
-                            ? Lang.translate('settings_server_gst_state_missing')
-                            : Lang.translate('settings_server_gst_state_stopped')
+        const isGstRunning = Boolean(status.running) && (status.serverType === 'managed-gst' || status.serverType === 'external-gst')
+        const hasConflict = status.serverType === 'ordinary' || status.serverType === 'other'
+        const indicatorColor = isGstRunning ? '#22c55e' : hasConflict ? '#ef4444' : '#8b8b8b'
+        const statusLabel = isGstRunning
+            ? Lang.translate(status.serverType === 'managed-gst' ? 'settings_server_gst_state_managed' : 'settings_server_gst_state_external')
+            : hasConflict
+                ? Lang.translate(status.serverType === 'ordinary' ? 'settings_server_gst_state_ordinary' : 'settings_server_gst_state_conflict')
+                : Lang.translate(status.installed ? 'settings_server_gst_state_stopped' : 'settings_server_gst_state_missing')
+        const statusHint = message ? statusLabel + ' · ' + message : statusLabel
 
-        let details = Lang.translate('settings_server_gst_state') + ': ' + state
-        const detectedVersion = status.serverVersion || status.version
-        if (detectedVersion) details += ' · ' + Lang.translate('settings_server_gst_version') + ': ' + detectedVersion
-        if (message) details += ' · ' + message
+        comp.find('.torrserver-gst-manager__status-indicator')
+            .css('background-color', indicatorColor)
+            .attr('title', statusHint)
+            .attr('aria-label', statusHint)
 
         let updates = ''
         if (status.updateError) {
@@ -136,7 +134,6 @@ function Component(name, component_params = {}){
             updates = Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
         }
 
-        comp.find('.torrserver-gst-manager__status').text(details)
         comp.find('.torrserver-gst-manager__updates').text(updates).toggleClass('hide', !updates)
         const canManage = status.serverType === 'none'
         const primary = !status.installed
