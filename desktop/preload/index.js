@@ -187,7 +187,7 @@ if (process.platform === 'win32') {
                     display: flex;
                     align-items: stretch;
                     justify-content: flex-end;
-                    background: #1d1f20;
+                    background: var(--lampa-desktop-titlebar-color, #1d1f20);
                     -webkit-backdrop-filter: none;
                     backdrop-filter: none;
                     z-index: 99999;
@@ -223,11 +223,11 @@ if (process.platform === 'win32') {
                 }
 
                 html:not(.lampa-desktop--keyboard-nav) .lampa-desktop-titlebar-button:hover {
-                    background: #353535;
+                    background: transparent;
                 }
 
                 .lampa-desktop-titlebar-button:active {
-                    background: #292929;
+                    background: transparent;
                 }
 
                 html.lampa-desktop--keyboard-nav .lampa-desktop-titlebar-button:hover,
