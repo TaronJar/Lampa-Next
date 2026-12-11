@@ -1488,7 +1488,6 @@ export default {
     settings_server_gst_check: 'Check for updates',
     settings_server_gst_update: 'Install update',
     settings_server_gst_autostart: 'Auto-start',
-    settings_server_gst_connect: 'Connect local TorrServer and enable transcoding',
     settings_server_gst_folder: 'Open TorrServer folder',
     settings_server_gst_logs: 'Open log',
     settings_server_gst_uninstall: 'Uninstall TorrServer GST',
