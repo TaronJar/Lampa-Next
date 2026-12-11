@@ -272,7 +272,7 @@ function initCardPreview(){
                     descriptionTrack.appendChild(clone)
                     const distance = descriptionLine.getBoundingClientRect().height
                     descriptionTrack.style.setProperty('--scroll-distance', distance + 'px')
-                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(30, distance / 1.5) + 's')
+                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(12, distance / 3) + 's')
                     descriptionTrack.classList.add('is-scrolling')
                 }
             })
