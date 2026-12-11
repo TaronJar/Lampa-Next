@@ -110,6 +110,31 @@ function Component(name, component_params = {}){
             .css('pointer-events', disabled ? 'none' : '')
     }
 
+    async function syncTorrServerInstallState() {
+        if (!window.lampaDesktop || !window.lampaDesktop.torrServerInstallProgress) {
+            setTorrServerInstallButtonsDisabled(false)
+            return false
+        }
+
+        try {
+            const progress = await window.lampaDesktop.torrServerInstallProgress()
+            const inProgress = Boolean(progress && progress.inProgress)
+
+            setTorrServerInstallButtonsDisabled(inProgress)
+
+            if (progress && progress.phase && comp) {
+                updateTorrServerInstallProgress(progress)
+            }
+
+            return inProgress
+        }
+        catch (_) {
+            // При недоступности IPC не оставляем интерфейс навсегда заблокированным.
+            setTorrServerInstallButtonsDisabled(false)
+            return false
+        }
+    }
+
     function updateTorrServerManager(status, message) {
         if (!comp) return
 
@@ -326,7 +351,8 @@ function Component(name, component_params = {}){
         }
         finally {
             if (removeProgressListener) removeProgressListener()
-            setTorrServerInstallButtonsDisabled(false)
+            // Не снимаем блокировку, если Main Process всё ещё выполняет установку.
+            await syncTorrServerInstallState()
             if (installCompleted && comp) {
                 const progress = comp.find('.torrserver-gst-manager__progress')
                 progress.addClass('hide')
@@ -408,11 +434,13 @@ function Component(name, component_params = {}){
 
         if (window.lampaDesktop && window.lampaDesktop.onTorrServerInstallProgress) {
             removeProgressListener = window.lampaDesktop.onTorrServerInstallProgress(updateTorrServerInstallProgress)
-            if (window.lampaDesktop.torrServerInstallProgress) {
-                window.lampaDesktop.torrServerInstallProgress().then(progress => {
-                    if (progress && comp) updateTorrServerInstallProgress(progress)
-                }).catch(() => {})
-            }
+        }
+
+        // После перезагрузки renderer состояние кнопок восстанавливается из Main Process.
+        // Пока проверка не завершилась, блокируем действия, чтобы не пропустить активную установку.
+        if (window.lampaDesktop && window.lampaDesktop.torrServerInstallProgress) {
+            setTorrServerInstallButtonsDisabled(true)
+            syncTorrServerInstallState()
         }
 
         if(Platform.is('electron') && window.lampaDesktop && window.lampaDesktop.platform === 'win32' && window.lampaDesktop.arch === 'x64') refreshTorrServerManager()
