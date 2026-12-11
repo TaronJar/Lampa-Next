@@ -97,6 +97,16 @@ function Component(name, component_params = {}){
         box.removeClass('hide');
     }
 
+    function setTorrServerInstallButtonsDisabled(disabled) {
+        const buttons = comp && comp.find('[data-name="torrserver_gst_primary"], [data-name="torrserver_gst_update"]')
+        if (!buttons || !buttons.length) return
+
+        buttons
+            .toggleClass('torrserver-gst-manager__button-disabled', disabled)
+            .attr('aria-disabled', disabled ? 'true' : 'false')
+            .css('opacity', disabled ? '0.45' : '')
+    }
+
     function updateTorrServerManager(status, message) {
         if (!comp) return
 
@@ -246,6 +256,9 @@ function Component(name, component_params = {}){
             }
 
             if (name === 'torrserver_gst_install' || name === 'torrserver_gst_update') {
+                // Блокируем установку и обновление до завершения операции.
+                setTorrServerInstallButtonsDisabled(true)
+
                 // Инвалидируем все проверки, начатые до установки.
                 managerRefreshId++
                 updateTorrServerInstallProgress({ phase: 'checking' })
@@ -310,6 +323,7 @@ function Component(name, component_params = {}){
         }
         finally {
             if (removeProgressListener) removeProgressListener()
+            setTorrServerInstallButtonsDisabled(false)
             if (installCompleted && comp) {
                 const progress = comp.find('.torrserver-gst-manager__progress')
                 progress.addClass('hide')
