@@ -23,14 +23,25 @@ function url(){
 }
 
 /**
- * Возвращает ip сервера
+ * Возвращает адрес обычного TorrServer.
+ * Второй адрес используется только как совместимость со старыми настройками,
+ * если основная ссылка ещё не была заполнена.
+ * @returns {string}
+ */
+function ordinaryIp(){
+    return Storage.get('torrserver_url') || Storage.get('torrserver_url_two')
+}
+
+/**
+ * Возвращает ip активного сервера
  * @returns {string}
  */
 function ip(){
-    let one = Storage.get('torrserver_url')
-    let two = Storage.get('torrserver_url_two')
+    let gstUrl = Storage.get('torrserver_gts_url')
 
-    return Storage.field('torrserver_use_link') == 'two' ? two || one : one || two
+    if(Storage.field('torrserver_gts') && gst_work && gstUrl) return gstUrl
+
+    return ordinaryIp()
 }
 
 /**
@@ -214,7 +225,15 @@ function gstCheck(){
 
     gst_check.timeout(5000)
 
-    gst_check.silent(url()+'/gst/echo',(json)=>{
+    // Для управляемого GST используется отдельный адрес, который сообщает менеджер.
+    // На других платформах сохраняется проверка GST на основном TorrServer.
+    let gstUrl = Storage.get('torrserver_gts_url') || ordinaryIp()
+    if(!gstUrl){
+        gst_work = false
+        return
+    }
+
+    gst_check.silent(Utils.checkEmptyUrl(gstUrl)+'/gst/echo',(json)=>{
         gst_work = true
     },(a,c)=>{
         gst_work = false
