@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: windows-release-${{ inputs.release_tag || github.ref_name }}
+  group: windows-release-\${{ inputs.release_tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -28,7 +28,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
+          ref: \${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
           fetch-depth: 0
 
       - name: Set up Node.js
@@ -43,11 +43,11 @@ jobs:
       - name: Validate release and prepare notes
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: \${{ inputs.release_tag || github.ref_name }}
         run: |
           $tag = $env:RELEASE_TAG
-          if ($tag -notmatch '^v(?<version>\\d+\\.\\d+\\.\\d+)$') {
+          if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+)$') {
             throw "Invalid release tag: $tag. Expected vX.Y.Z."
           }
 
@@ -57,25 +57,25 @@ jobs:
             throw "Tag version ($version) does not match package.json ($($package.version))."
           }
 
-          $tagRef = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" 2>&1
+          gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" | Out-Null
           if ($LASTEXITCODE -ne 0) {
             throw "Git tag $tag does not exist in the repository. Create and push the tag first."
           }
 
           $changelog = Get-Content CHANGELOG.md -Raw
-          $pattern = "(?ms)^## \\$([regex]::Escape($version))\\].*?(?=^## \\[|\\z)"
+          $pattern = "(?ms)^## \[$([regex]::Escape($version))\].*?(?=^## \[|\z)"
           $section = [regex]::Match($changelog, $pattern)
           if (-not $section.Success) {
             throw "CHANGELOG.md has no section for version $version."
           }
 
-          $notes = $section.Value -replace '^## \\[[^\\]]+\\].*\\r?\\n', ''
+          $notes = $section.Value -replace '^## \[[^\]]+\].*\r?\n', ''
           if ([string]::IsNullOrWhiteSpace($notes)) {
             throw "CHANGELOG.md section for version $version is empty."
           }
 
           $encoding = [System.Text.UTF8Encoding]::new($false)
-          [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE\\release-notes.md", $notes.Trim(), $encoding)
+          [System.IO.File]::WriteAllText((Join-Path $env:GITHUB_WORKSPACE "release-notes.md"), $notes.Trim(), $encoding)
 
       - name: Build installer
         run: npm run desktop:build && npx electron-builder --win nsis --publish never
@@ -85,13 +85,13 @@ jobs:
       - name: Validate installer files
         shell: pwsh
         env:
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          RELEASE_TAG: \${{ inputs.release_tag || github.ref_name }}
         run: |
           $version = $env:RELEASE_TAG -replace '^v', ''
           $assets = @(
-            "release\\Lampa-Next-Setup-$version.exe",
-            "release\\Lampa-Next-Setup-$version.exe.blockmap",
-            "release\\latest.yml"
+            "release/Lampa-Next-Setup-$version.exe",
+            "release/Lampa-Next-Setup-$version.exe.blockmap",
+            "release/latest.yml"
           )
 
           foreach ($asset in $assets) {
@@ -107,8 +107,8 @@ jobs:
       - name: Create or reuse draft release
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: \${{ inputs.release_tag || github.ref_name }}
         run: |
           $tag = $env:RELEASE_TAG
           $title = "Lampa Next $tag"
@@ -117,13 +117,13 @@ jobs:
           $releaseExitCode = $LASTEXITCODE
 
           if ($releaseExitCode -eq 0) {
-            $release = ($releaseOutput -join "`n") | ConvertFrom-Json
+            $release = ($releaseOutput -join "\`n") | ConvertFrom-Json
             if (-not $release.draft) {
               throw "Release $tag is already published. Refusing to overwrite a public release."
             }
             Write-Host "Reusing existing draft release $tag."
           }
-          elseif (($releaseOutput -join "`n") -match '(?i)(HTTP 404|Not Found|404)') {
+          elseif (($releaseOutput -join "\`n") -match '(?i)(HTTP 404|Not Found|404)') {
             Write-Host "Creating draft release $tag."
             gh release create "$tag" --draft --title "$title" --notes-file release-notes.md --verify-tag
             if ($LASTEXITCODE -ne 0) {
@@ -142,14 +142,14 @@ jobs:
       - name: Upload installer files
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: \${{ inputs.release_tag || github.ref_name }}
         run: |
           $version = $env:RELEASE_TAG -replace '^v', ''
           $assets = @(
-            "release\\Lampa-Next-Setup-$version.exe",
-            "release\\Lampa-Next-Setup-$version.exe.blockmap",
-            "release\\latest.yml"
+            "release/Lampa-Next-Setup-$version.exe",
+            "release/Lampa-Next-Setup-$version.exe.blockmap",
+            "release/latest.yml"
           )
 
           gh release upload "$env:RELEASE_TAG" @assets --clobber
@@ -160,8 +160,8 @@ jobs:
       - name: Verify release assets and publish
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: \${{ inputs.release_tag || github.ref_name }}
         run: |
           $tag = $env:RELEASE_TAG
           $version = $tag -replace '^v', ''
@@ -176,7 +176,7 @@ jobs:
             throw "Unable to inspect release $tag before publishing. $($releaseOutput -join ' ')"
           }
 
-          $release = ($releaseOutput -join "`n") | ConvertFrom-Json
+          $release = ($releaseOutput -join "\`n") | ConvertFrom-Json
           if (-not $release.isDraft) {
             throw "Release $tag is not a draft. Refusing to change its publication state."
           }
@@ -198,7 +198,7 @@ jobs:
             throw "Unable to verify published release $tag."
           }
 
-          $published = ($publishedOutput -join "`n") | ConvertFrom-Json
+          $published = ($publishedOutput -join "\`n") | ConvertFrom-Json
           if ($published.isDraft) {
             throw "Release $tag is still marked as draft after publishing."
           }
