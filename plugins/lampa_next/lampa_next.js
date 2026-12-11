@@ -31,7 +31,10 @@ function init(){
     }
 
     // Вложенные разделы Lampa Next. Они не регистрируются как пункты главного меню.
-    ;['content', 'security', 'interface'].forEach(section => {
+    const sections = ['content', 'security', 'interface']
+    if (window.lampaDesktop && window.lampaDesktop.platform === 'win32' && window.lampaDesktop.arch === 'x64') sections.push('updates')
+
+    sections.forEach(section => {
         const sections = {
             content: {
                 name: 'Контент',
@@ -43,7 +46,11 @@ function init(){
             },
             interface: {
                 name: 'Интерфейс',
-                description: 'История изменений внешнего вида и элементов управления.'
+                description: 'Раздел для будущих улучшений внешнего вида и элементов управления.'
+            },
+            updates: {
+                name: 'Обновления',
+                description: 'Текущая версия приложения и проверка обновлений.'
             }
         }
 
@@ -56,29 +63,6 @@ function init(){
             },
             field: sections[section]
         })
-    })
-
-    Lampa.SettingsApi.addParam({
-        component: 'lampa_next_interface',
-        param: {
-            name: 'lampa_next_interface_title',
-            type: 'title'
-        },
-        field: {
-            name: 'Изменения интерфейса'
-        }
-    })
-
-    Lampa.SettingsApi.addParam({
-        component: 'lampa_next_interface',
-        param: {
-            name: 'lampa_next_interface_101',
-            type: 'static'
-        },
-        field: {
-            name: 'Версия 1.0.1',
-            description: 'Добавлен отдельный раздел «Интерфейс» для просмотра истории изменений внешнего вида Lampa Next.'
-        }
     })
 
     Lampa.SettingsApi.addParam({
