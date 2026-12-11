@@ -247,7 +247,13 @@ function Component(name, component_params = {}){
             else if (name === 'torrserver_gst_logs') result = await window.lampaDesktop.torrServerOpenLogs()
             else if (name === 'torrserver_gst_uninstall') result = await window.lampaDesktop.torrServerUninstall()
 
-            if (result && typeof result.installed === 'boolean') {
+            if (installCompleted) {
+                // После установки всегда запрашиваем отдельный актуальный статус.
+                // Ответ установки может прийти в момент, когда проверка доступности
+                // сервера ещё не отразила его запуск в интерфейсе.
+                await refreshTorrServerManager(message)
+            }
+            else if (result && typeof result.installed === 'boolean') {
                 // Частичные ответы (например, переключение автозапуска) не должны
                 // стирать данные последней проверки обновлений.
                 updateTorrServerManager({ ...managerStatus, ...result }, message)
