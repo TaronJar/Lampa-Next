@@ -145,12 +145,20 @@ function createTorrServerManager(userDataPath, shell) {
         return latestReleaseCache;
     }
 
-    function downloadAndVerify(release, destination) {
+    function downloadAndVerify(release, destination, onProgress) {
         return new Promise((resolve, reject) => {
             const tempPath = destination + '.download';
             const hash = crypto.createHash('sha256');
             let received = 0;
             let settled = false;
+            let total = release.size || 0;
+            let lastProgressAt = 0;
+            const startedAt = Date.now();
+
+            const report = (phase, extra = {}) => {
+                if (typeof onProgress !== 'function') return;
+                try { onProgress({ phase, ...extra }); } catch (_) {}
+            };
 
             const fail = (error) => {
                 if (settled) return;
@@ -182,15 +190,32 @@ function createTorrServerManager(userDataPath, shell) {
                         return fail(new Error(`Загрузка TorrServer GST завершилась с HTTP ${response.statusCode}.`));
                     }
 
+                    total = Number(response.headers['content-length']) || total;
+                    report('downloading', { received: 0, total, percent: 0, speed: 0, eta: null });
                     const output = fs.createWriteStream(tempPath, { flags: 'w' });
                     response.on('data', chunk => {
                         received += chunk.length;
                         hash.update(chunk);
+
+                        const now = Date.now();
+                        if (now - lastProgressAt >= 200 || (total && received >= total)) {
+                            lastProgressAt = now;
+                            const elapsed = Math.max(1, now - startedAt) / 1000;
+                            const speed = received / elapsed;
+                            report('downloading', {
+                                received,
+                                total,
+                                percent: total ? Math.min(100, Math.round(received / total * 100)) : 0,
+                                speed: Math.round(speed),
+                                eta: total && speed > 0 ? Math.max(0, Math.ceil((total - received) / speed)) : null
+                            });
+                        }
                     });
                     response.on('error', fail);
                     output.on('error', fail);
                     output.on('finish', () => {
                         if (settled) return;
+                        report('verifying', { received, total, percent: 100, speed: 0, eta: null });
                         const actualDigest = hash.digest('hex');
                         if (actualDigest !== release.digest) {
                             return fail(new Error('SHA-256 загруженного файла не совпадает с официальным digest. Установка отменена.'));
@@ -439,9 +464,16 @@ function createTorrServerManager(userDataPath, shell) {
         }
     }
 
-    async function install() {
+    async function install(onProgress) {
         return serialize(async () => {
+            const report = (phase, extra = {}) => {
+                if (typeof onProgress !== 'function') return;
+                try { onProgress({ phase, ...extra }); } catch (_) {}
+            };
+
+            report('checking');
             const release = await getLatestRelease(true);
+            report('preparing');
             await stopInternal();
             const detected = await detectServer();
             if (detected.type === 'gst') {
@@ -455,7 +487,8 @@ function createTorrServerManager(userDataPath, shell) {
             }
             ensureDirectories();
 
-            const tempPath = await downloadAndVerify(release, executablePath);
+            const tempPath = await downloadAndVerify(release, executablePath, onProgress);
+            report('installing', { percent: 100 });
             const backupPath = executablePath + '.previous';
             try {
                 if (fs.existsSync(executablePath)) {
@@ -477,8 +510,10 @@ function createTorrServerManager(userDataPath, shell) {
                 fs.rmSync(tempPath, { force: true });
             }
 
+            report('starting', { percent: 100 });
             await startInternal();
             writeState({ ...readState(), autoStart: true });
+            report('completed', { percent: 100 });
             return status();
         });
     }
