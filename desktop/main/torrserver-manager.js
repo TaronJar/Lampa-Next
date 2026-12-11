@@ -411,7 +411,7 @@ function createTorrServerManager(userDataPath, shell) {
     async function checkUpdates() {
         const state = readState();
         try {
-            const latest = await getLatestRelease(true);
+            const latest = await getLatestRelease();
             return {
                 latestVersion: latest.version,
                 updateAvailable: fs.existsSync(executablePath) && state.version !== latest.version,
