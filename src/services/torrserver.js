@@ -56,9 +56,7 @@ function check(name, notify = true) {
 
     getStatus().removeClass('active error wait').addClass('wait')
 
-    torrent_net.timeout(10000)
-
-    const head = {}
+    const head = {timeout: 10000}
     if(Storage.field('torrserver_auth')){
         head.headers = {
             Authorization: "Basic " + Base64.encode(Storage.get('torrserver_login')+':'+Storage.value('torrserver_password'))
