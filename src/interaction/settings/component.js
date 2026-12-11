@@ -160,7 +160,7 @@ function Component(name, component_params = {}){
      * Билдим все события
      */
     function buildEvents(){
-        if(!Platform.is('electron')) comp.find('.is--electron').remove()
+        if(!Platform.is('electron') || !window.lampaDesktop || window.lampaDesktop.platform !== 'win32' || window.lampaDesktop.arch !== 'x64') comp.find('.is--electron').remove()
 
         if(!Platform.is('android')){
             comp.find('.is--android').remove()
@@ -195,7 +195,7 @@ function Component(name, component_params = {}){
 
         Params.listener.follow('button', onManagerButton)
 
-        if(Platform.is('electron')) refreshTorrServerManager()
+        if(Platform.is('electron') && window.lampaDesktop && window.lampaDesktop.platform === 'win32' && window.lampaDesktop.arch === 'x64') refreshTorrServerManager()
 
         Params.listener.follow('update_scroll',updateScroll)
 
