@@ -408,22 +408,34 @@ function createTorrServerManager(userDataPath, shell) {
     async function status() {
         const state = readState();
         const installed = fs.existsSync(executablePath);
+        const fileDigest = installed
+            ? crypto.createHash('sha256').update(fs.readFileSync(executablePath)).digest('hex')
+            : '';
+        const fileModified = Boolean(state.digest && fileDigest && state.digest !== fileDigest);
         const detected = await detectServer();
         const managedProcess = Boolean(serverProcess && serverProcess.exitCode === null);
         const serverType = detected.type === 'gst'
             ? (managedProcess ? 'managed-gst' : 'external-gst')
             : detected.type;
+        // Версию работающего GST берём из API. Если сервер остановлен,
+        // используем сохранённую версию только когда SHA-256 файла совпадает.
+        const currentVersion = detected.type === 'gst' && detected.version
+            ? detected.version
+            : (!fileModified ? state.version : '');
 
         return {
             installed,
             running: detected.type === 'gst',
             gstAvailable: detected.gstAvailable,
             serverType,
-            serverVersion: detected.version,
+            serverVersion: detected.type === 'gst' ? detected.version : '',
+            fileModified,
+            fileDigestAvailable: Boolean(fileDigest),
+            
             externalServer: detected.type !== 'none' && !(managedProcess && detected.type === 'gst'),
             managedProcess,
             managedRunning: managedProcess && detected.type === 'gst',
-            version: state.version || '',
+            version: currentVersion || '',
             latestVersion: '',
             updateAvailable: false,
             updatesChecked: false,
@@ -450,9 +462,12 @@ function createTorrServerManager(userDataPath, shell) {
 
         try {
             const latest = await getLatestRelease();
+            const fileDigest = crypto.createHash('sha256').update(fs.readFileSync(executablePath)).digest('hex');
             return {
                 latestVersion: latest.version,
-                updateAvailable: fs.existsSync(executablePath) && state.version !== latest.version,
+                // Сравниваем сам бинарник, а не manager.json: ручная замена EXE
+                // больше не приводит к ложному статусу «обновлений нет».
+                updateAvailable: fileDigest !== latest.digest,
                 updatesChecked: true,
                 updateError: ''
             };
