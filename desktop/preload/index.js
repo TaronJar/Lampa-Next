@@ -7,6 +7,8 @@ const WINDOW_CONTROLS_WIDTH = 138;
 
 const desktopApi = {
     isDesktop: true,
+    selectExternalPlayer: () => ipcRenderer.invoke('lampa-desktop:select-external-player'),
+    playExternal: (url) => ipcRenderer.invoke('lampa-desktop:play-external', url),
     minimize: () => ipcRenderer.invoke('lampa-desktop:window-control', 'minimize'),
     toggleMaximize: () => ipcRenderer.invoke('lampa-desktop:window-control', 'toggle-maximize'),
     close: () => ipcRenderer.invoke('lampa-desktop:window-control', 'close'),
