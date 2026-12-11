@@ -49,7 +49,9 @@ function Component(name, component_params = {}){
                     ? Lang.translate('settings_server_gst_state_external')
                     : status.serverType === 'ordinary'
                         ? Lang.translate('settings_server_gst_state_ordinary')
-                        : Lang.translate('settings_server_gst_state_stopped')
+                        : status.serverType === 'other'
+                            ? Lang.translate('settings_server_gst_state_conflict')
+                            : Lang.translate('settings_server_gst_state_stopped')
 
         let details = Lang.translate('settings_server_gst_state') + ': ' + state
         const detectedVersion = status.serverVersion || status.version
