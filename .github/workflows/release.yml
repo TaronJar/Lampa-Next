@@ -65,6 +65,19 @@ jobs:
           $encoding = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE\release-notes.md", $notes.Trim(), $encoding)
 
+      - name: Remove existing installer asset before republishing
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          $assetName = "Lampa-Next-Setup-$version.exe"
+          $assets = gh release view "$env:RELEASE_TAG" --json assets --jq '.assets[].name'
+          if ($assets -contains $assetName) {
+            gh release delete-asset "$env:RELEASE_TAG" $assetName --yes
+          }
+
       - name: Build installer and update metadata
         run: npm run desktop:build && npx electron-builder --win nsis --publish always
         env:
