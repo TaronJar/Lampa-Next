@@ -4,6 +4,7 @@ let html = `<div>
     <div class="settings-param" data-static="true">
         <div class="settings-param__name">TorrServer GST</div>
         <div class="settings-param__descr torrserver-gst-manager__status">#{settings_server_gst_manager_loading}</div>
+        <div class="settings-param__descr torrserver-gst-manager__updates hide"></div>
     </div>
 
     <div class="settings-param selector settings-param--button hide" data-type="button" data-name="torrserver_gst_install" data-static="true">
