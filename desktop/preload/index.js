@@ -34,6 +34,18 @@ const desktopApi = {
     toggleMaximize: () => ipcRenderer.invoke('lampa-desktop:window-control', 'toggle-maximize'),
     close: () => ipcRenderer.invoke('lampa-desktop:window-control', 'close'),
     isMaximized: () => ipcRenderer.invoke('lampa-desktop:window-control', 'is-maximized'),
+    appUpdaterState: () => ipcRenderer.invoke('lampa-desktop:app-updater-state'),
+    appUpdaterCheck: () => ipcRenderer.invoke('lampa-desktop:app-updater-check'),
+    appUpdaterDownload: () => ipcRenderer.invoke('lampa-desktop:app-updater-download'),
+    appUpdaterInstall: () => ipcRenderer.invoke('lampa-desktop:app-updater-install'),
+    onAppUpdaterState: (callback) => {
+        if (typeof callback !== 'function') return () => {};
+
+        const listener = (_event, state) => callback(state);
+        ipcRenderer.on('lampa-desktop:app-updater-state', listener);
+
+        return () => ipcRenderer.removeListener('lampa-desktop:app-updater-state', listener);
+    },
     onMaximizeChange: (callback) => {
         if (typeof callback !== 'function') return () => {};
 
