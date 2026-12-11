@@ -293,6 +293,8 @@ export default {
     settings_server_gst_state_ordinary: 'Обнаружен обычный TorrServer без GST',
     settings_server_gst_state_conflict: 'Порт 8090 занят другим приложением',
     settings_server_gst_version: 'Версия',
+    settings_server_gst_file_modified: 'Файл заменён вручную',
+    settings_server_gst_version_unknown: 'не удалось определить',
     settings_server_gst_update_available: 'Доступно обновление',
     settings_server_gst_latest: 'Последняя версия',
     settings_server_gst_update_check_failed: 'Не удалось проверить обновления',
