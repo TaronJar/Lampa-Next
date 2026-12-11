@@ -291,6 +291,7 @@ export default {
     settings_server_gst_state_managed: 'Запущен менеджером Lampa Next',
     settings_server_gst_state_external: 'Внешний TorrServer GST обнаружен',
     settings_server_gst_state_ordinary: 'Обнаружен обычный TorrServer без GST',
+    settings_server_gst_state_conflict: 'Порт 8090 занят другим приложением',
     settings_server_gst_version: 'Версия',
     settings_server_gst_update_available: 'Доступно обновление',
     settings_server_gst_latest: 'Последняя версия',
