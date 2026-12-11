@@ -159,7 +159,10 @@ function Component(name, component_params = {}){
                 : 'settings_server_gst_start'
         const showPrimary = canManage && (!status.installed || !status.running || status.managedProcess)
 
-        comp.find('[data-name="torrserver_gst_primary"]').toggleClass('hide', !showPrimary)
+        // Не показываем шаблонное действие до получения реального статуса менеджера.
+        comp.find('[data-name="torrserver_gst_primary"]')
+            .toggleClass('hide', !showPrimary)
+            .css('display', showPrimary ? '' : 'none')
         comp.find('.torrserver-gst-manager__primary-label').text(Lang.translate(primary))
         const primaryDescription = primary === 'settings_server_gst_install'
             ? 'settings_server_gst_install_descr'
