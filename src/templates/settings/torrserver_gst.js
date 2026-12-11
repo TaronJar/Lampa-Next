@@ -2,8 +2,10 @@ let html = `<div>
     <div class="settings-param-title"><span>#{settings_server_gst_manager}</span></div>
 
     <div class="settings-param" data-static="true">
-        <div class="settings-param__name">TorrServer GST</div>
-        <div class="settings-param__descr torrserver-gst-manager__status">#{settings_server_gst_manager_loading}</div>
+        <div class="settings-param__name" style="display:flex; align-items:center; gap:10px;">
+            TorrServer GST
+            <span class="torrserver-gst-manager__status-indicator" role="status" aria-label="#{settings_server_gst_manager_loading}" title="#{settings_server_gst_manager_loading}" style="display:inline-block; width:9px; height:9px; flex:0 0 9px; border-radius:50%; background:#8b8b8b;"></span>
+        </div>
         <div class="settings-param__descr torrserver-gst-manager__updates hide"></div>
     </div>
 
