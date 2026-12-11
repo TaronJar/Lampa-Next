@@ -211,15 +211,54 @@ function createTorrServerManager(userDataPath, shell) {
         });
     }
 
-    function checkHealth(timeout = 1200) {
+    function requestEndpoint(endpoint, timeout = 1200) {
         return new Promise(resolve => {
-            const request = http.get(HEALTH_URL, response => {
-                response.resume();
-                resolve(response.statusCode >= 200 && response.statusCode < 300);
+            const request = http.get(`http://${HOST}:${PORT}${endpoint}`, response => {
+                let body = '';
+                response.setEncoding('utf8');
+                response.on('data', chunk => {
+                    if (body.length < 256) body += chunk;
+                });
+                response.on('end', () => {
+                    resolve({
+                        reachable: response.statusCode >= 200 && response.statusCode < 300,
+                        statusCode: response.statusCode || 0,
+                        body: body.trim()
+                    });
+                });
             });
             request.setTimeout(timeout, () => request.destroy());
-            request.on('error', () => resolve(false));
+            request.on('error', () => resolve({ reachable: false, statusCode: 0, body: '' }));
         });
+    }
+
+    async function detectServer() {
+        const [gst, ordinary] = await Promise.all([
+            requestEndpoint('/gst/echo'),
+            requestEndpoint('/echo')
+        ]);
+
+        if (gst.reachable) {
+            return {
+                type: 'gst',
+                version: ordinary.reachable ? ordinary.body : '',
+                gstAvailable: true
+            };
+        }
+
+        if (ordinary.reachable) {
+            return {
+                type: 'ordinary',
+                version: ordinary.body,
+                gstAvailable: false
+            };
+        }
+
+        return { type: 'none', version: '', gstAvailable: false };
+    }
+
+    async function checkHealth(timeout = 1200) {
+        return (await requestEndpoint('/gst/echo', timeout)).reachable;
     }
 
     function waitForHealth(timeout = 20000) {
@@ -242,12 +281,24 @@ function createTorrServerManager(userDataPath, shell) {
     async function startInternal() {
         if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('TorrServer GST-менеджер поддерживается только в Windows x64.');
         if (!fs.existsSync(executablePath)) throw new Error('TorrServer GST ещё не установлен.');
-        if (await checkHealth()) return { ok: true, alreadyRunning: true };
+
+        const detected = await detectServer();
+        if (detected.type === 'gst') {
+            return {
+                ok: true,
+                alreadyRunning: true,
+                external: !(serverProcess && serverProcess.exitCode === null),
+                serverType: 'gst'
+            };
+        }
+        if (detected.type === 'ordinary') {
+            throw new Error('На порту 8090 уже работает обычный TorrServer. Lampa Next не будет останавливать его или запускать второй сервер. Остановите обычный TorrServer либо измените его порт.');
+        }
 
         if (serverProcess && serverProcess.exitCode === null) {
             const healthy = await waitForHealth(5000);
-            if (healthy) return { ok: true, alreadyRunning: true };
-            throw new Error('Процесс TorrServer запущен, но GST API не отвечает.');
+            if (healthy) return { ok: true, alreadyRunning: true, serverType: 'gst' };
+            throw new Error('Процесс TorrServer GST, запущенный Lampa Next, не отвечает. Проверьте журнал.');
         }
 
         ensureDirectories();
@@ -317,12 +368,21 @@ function createTorrServerManager(userDataPath, shell) {
             updateError = error.message;
         }
 
-        const gstAvailable = await checkHealth();
+        const detected = await detectServer();
+        const managedProcess = Boolean(serverProcess && serverProcess.exitCode === null);
+        const serverType = detected.type === 'gst'
+            ? (managedProcess ? 'managed-gst' : 'external-gst')
+            : detected.type;
+
         return {
             installed,
-            running: gstAvailable,
-            gstAvailable,
-            managedProcess: Boolean(serverProcess && serverProcess.exitCode === null),
+            running: detected.type === 'gst',
+            gstAvailable: detected.gstAvailable,
+            serverType,
+            serverVersion: detected.version,
+            externalServer: detected.type !== 'none' && !managedProcess,
+            managedProcess,
+            managedRunning: managedProcess && detected.type === 'gst',
             version: state.version || '',
             latestVersion,
             updateAvailable,
@@ -338,8 +398,12 @@ function createTorrServerManager(userDataPath, shell) {
         return serialize(async () => {
             const release = await getLatestRelease(true);
             await stopInternal();
-            if (await checkHealth()) {
-                throw new Error('Другой TorrServer GST уже использует порт 8090. Остановите его перед установкой или обновлением.');
+            const detected = await detectServer();
+            if (detected.type === 'gst') {
+                throw new Error('На порту 8090 уже работает внешний TorrServer GST. Lampa Next не будет останавливать чужой процесс. Остановите его перед установкой или обновлением.');
+            }
+            if (detected.type === 'ordinary') {
+                throw new Error('На порту 8090 уже работает обычный TorrServer. Lampa Next не будет останавливать его. Остановите его или измените порт перед установкой GST.');
             }
             ensureDirectories();
 
