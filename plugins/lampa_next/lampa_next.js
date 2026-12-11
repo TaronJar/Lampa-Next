@@ -30,19 +30,26 @@ function init(){
         })
     }
 
-    Lampa.SettingsApi.addParam({
-        component,
-        param: {
-            name: 'lampa_next_content_title',
-            type: 'title'
-        },
-        field: {
-            name: 'Контент'
-        }
+    // Вложенные разделы Lampa Next. Они не регистрируются как пункты главного меню.
+    const folderIcon = `<svg width="37" height="37" viewBox="0 0 37 37" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="31" height="29" rx="4" stroke="white" stroke-width="2.5"/><path d="M10 12h17M10 19h17M10 26h9" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>`
+
+    ;['content', 'security'].forEach(section => {
+        Lampa.SettingsApi.addParam({
+            component,
+            param: {
+                name: 'lampa_next_' + section,
+                type: 'button',
+                layout: 'folder',
+                icon: folderIcon
+            },
+            field: {
+                name: section === 'content' ? 'Контент' : 'Безопасность'
+            }
+        })
     })
 
     Lampa.SettingsApi.addParam({
-        component,
+        component: 'lampa_next_content',
         param: {
             name: 'lampa_next_show_adult',
             type: 'trigger',
@@ -55,7 +62,7 @@ function init(){
     })
 
     Lampa.SettingsApi.addParam({
-        component,
+        component: 'lampa_next_content',
         param: {
             name: 'lampa_next_disable_lgbt',
             type: 'trigger',
@@ -68,18 +75,7 @@ function init(){
     })
 
     Lampa.SettingsApi.addParam({
-        component,
-        param: {
-            name: 'lampa_next_security_title',
-            type: 'title'
-        },
-        field: {
-            name: 'Безопасность'
-        }
-    })
-
-    Lampa.SettingsApi.addParam({
-        component,
+        component: 'lampa_next_security',
         param: {
             name: 'lampa_next_disable_blacklist',
             type: 'trigger',
