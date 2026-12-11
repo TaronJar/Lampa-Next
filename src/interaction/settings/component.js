@@ -303,6 +303,14 @@ function Component(name, component_params = {}){
                 progress.find('.torrserver-gst-manager__progress-bar').css('width', '0%')
             }
             managerBusy = false
+
+            // После успешной установки перезагружаем renderer Lampa.
+            // Main Process и запущенный TorrServer GST при этом продолжают работать.
+            if (installCompleted && managerStatus?.installed && managerStatus?.running) {
+                setTimeout(() => {
+                    if (window && window.location) window.location.reload()
+                }, 700)
+            }
         }
     }
 
