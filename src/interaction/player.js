@@ -717,7 +717,7 @@ function start(data, need, inner){
 
             if (Platform.is('electron')) {
                 if (window.lampaDesktop) {
-                    window.lampaDesktop.playExternal(url).then((result)=>{
+                    window.lampaDesktop.playExternal(url, data.path || data.title).then((result)=>{
                         if(!result || !result.ok) {
                             Noty.show(result && result.message ? result.message : Lang.translate('player_not_found'))
                         }
