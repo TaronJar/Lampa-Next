@@ -35,7 +35,7 @@ function initCardPreview(){
             pointer-events: none;
             opacity: 0;
             visibility: hidden;
-            transition: opacity .12s ease;
+            transition: opacity .24s ease, visibility 0s linear .24s;
             font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
             -webkit-font-smoothing: antialiased;
             text-rendering: optimizeLegibility;
@@ -43,6 +43,7 @@ function initCardPreview(){
         .lampa-next-card-preview.is-visible {
             opacity: 1;
             visibility: visible;
+            transition-delay: 0s;
         }
         .lampa-next-card-preview__poster {
             display: block;
@@ -133,9 +134,18 @@ function initCardPreview(){
     const meta = preview.querySelector('.lampa-next-card-preview__meta')
     const rating = preview.querySelector('.lampa-next-card-preview__rating')
     const description = preview.querySelector('.lampa-next-card-preview__description')
+    const descriptionTrack = document.createElement('div')
+    descriptionTrack.className = 'lampa-next-card-preview__description-track'
+    const descriptionLine = document.createElement('span')
+    descriptionLine.className = 'lampa-next-card-preview__description-line'
+    descriptionTrack.appendChild(descriptionLine)
+    description.appendChild(descriptionTrack)
 
     let showTimer = null
     let activeCard = null
+    let renderedCard = null
+    let renderVersion = 0
+    let currentPosterUrl = ''
 
     function hide(){
         clearTimeout(showTimer)
@@ -173,11 +183,16 @@ function initCardPreview(){
         }
 
         clearTimeout(showTimer)
+        if (activeCard === card && renderedCard === card && preview.classList.contains('is-visible')) {
+            position(card)
+            return
+        }
         activeCard = card
 
         showTimer = setTimeout(()=>{
             if(activeCard !== card || !card.isConnected) return
 
+            const version = ++renderVersion
             const data = card.card_data || card.data || {}
             const image = card.querySelector('.card__img')
             const cardTitle = card.querySelector('.card__title')
@@ -207,18 +222,16 @@ function initCardPreview(){
             meta.textContent = genres
             meta.style.display = genres ? '' : 'none'
             rating.textContent = ''
-            description.innerHTML = ''
-            const descriptionTrack = document.createElement('div')
-            descriptionTrack.className = 'lampa-next-card-preview__description-track'
             const descriptionText = data.overview || data.description || ''
-            const descriptionLine = document.createElement('span')
-            descriptionLine.className = 'lampa-next-card-preview__description-line'
+            descriptionTrack.classList.remove('is-scrolling')
+            descriptionTrack.style.removeProperty('--scroll-distance')
+            descriptionTrack.style.removeProperty('--scroll-duration')
+            while (descriptionTrack.children.length > 1) descriptionTrack.removeChild(descriptionTrack.lastChild)
             descriptionLine.textContent = descriptionText
-            descriptionTrack.appendChild(descriptionLine)
-            description.appendChild(descriptionTrack)
             description.style.display = descriptionText ? '' : 'none'
+            renderedCard = card
             requestAnimationFrame(()=>{
-                if(!descriptionTrack.isConnected || !descriptionText) return
+                if(version !== renderVersion || activeCard !== card || !descriptionText) return
 
                 // Высота описания заполняет остаток высоты постера с учётом заголовка и жанров.
                 const lineHeight = parseFloat(getComputedStyle(description).lineHeight) || 15.225
@@ -264,14 +277,18 @@ function initCardPreview(){
             const fallbackImage = imageUrl && !/img_load\.svg|placeholder/i.test(imageUrl)
                 ? imageUrl
                 : (backgroundUrl && backgroundUrl[1] ? backgroundUrl[1] : '')
-            poster.onload = () => { poster.style.display = '' }
-            poster.onerror = () => {
-                const fallback = fallbackImage && poster.src !== fallbackImage ? fallbackImage : ''
-                if (fallback) poster.src = fallback
-                else poster.style.display = 'none'
+            const nextPosterUrl = toImageUrl(posterPath, 'w342') || toImageUrl(backdropPath, 'w780') || fallbackImage || ''
+            if (nextPosterUrl !== currentPosterUrl) {
+                currentPosterUrl = nextPosterUrl
+                poster.onload = () => { poster.style.display = '' }
+                poster.onerror = () => {
+                    const fallback = fallbackImage && poster.src !== fallbackImage ? fallbackImage : ''
+                    if (fallback) poster.src = fallback
+                    else poster.style.display = 'none'
+                }
+                poster.style.display = 'none'
+                poster.src = nextPosterUrl
             }
-            poster.style.display = 'none'
-            poster.src = toImageUrl(posterPath, 'w342') || toImageUrl(backdropPath, 'w780') || fallbackImage || ''
 
             position(card)
             preview.classList.add('is-visible')
