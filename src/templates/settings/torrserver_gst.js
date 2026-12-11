@@ -17,7 +17,7 @@ let html = `<div>
         <div class="settings-param__descr torrserver-gst-manager__progress-details"></div>
     </div>
 
-    <div class="settings-param selector settings-param--button hide" data-type="button" data-name="torrserver_gst_primary" data-static="true">
+    <div class="settings-param selector settings-param--button hide" data-type="button" data-name="torrserver_gst_primary" data-static="true" style="display:none;">
         <div class="settings-param__name torrserver-gst-manager__primary-label">#{settings_server_gst_install}</div>
         <div class="settings-param__descr torrserver-gst-manager__primary-descr">#{settings_server_gst_install_descr}</div>
     </div>
