@@ -240,7 +240,7 @@ function createTorrServerManager(userDataPath, shell) {
     }
 
     async function startInternal() {
-        if (process.platform !== 'win32') throw new Error('TorrServer GST-менеджер доступен только в Windows.');
+        if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('TorrServer GST-менеджер поддерживается только в Windows x64.');
         if (!fs.existsSync(executablePath)) throw new Error('TorrServer GST ещё не установлен.');
         if (await checkHealth()) return { ok: true, alreadyRunning: true };
 
