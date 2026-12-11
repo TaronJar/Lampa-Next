@@ -53,10 +53,6 @@ let html = `<div>
         <div class="settings-param__value"></div>
     </div>
 
-    <div class="settings-param selector" data-type="select" data-name="card_focus_color">
-        <div class="settings-param__name">#{settings_interface_card_focus_color}</div>
-        <div class="settings-param__value"></div>
-    </div>
 
     <div class="settings-param-title"><span>#{settings_interface_glass}</span></div>
 
