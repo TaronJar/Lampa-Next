@@ -42,6 +42,23 @@ function isTrustedMainFrame(event) {
     );
 }
 
+function getExternalPlayerMediaUrl(rawUrl) {
+    const parsedUrl = new URL(rawUrl);
+
+    // GST HLS нужен встроенному плееру Lampa, но внешние плееры
+    // надёжнее работают с обычным потоком TorrServer.
+    const gstPlaylistMatch = parsedUrl.pathname.match(/^\/gst\/([a-f0-9]+)\/master\.m3u8$/i);
+    if (!gstPlaylistMatch) return parsedUrl.href;
+
+    const fileIndex = parsedUrl.searchParams.get('index');
+    if (fileIndex === null || !/^\d+$/.test(fileIndex)) return parsedUrl.href;
+
+    return new URL(
+        `/play/${gstPlaylistMatch[1]}/${fileIndex}`,
+        parsedUrl.origin
+    ).href;
+}
+
 function getExternalPlayerArgs(executablePath, mediaUrl) {
     const executable = path.basename(executablePath).toLowerCase();
 
@@ -151,7 +168,7 @@ function registerExternalPlayerHandlers() {
             if (!['http:', 'https:', 'rtsp:', 'rtmp:', 'udp:'].includes(parsedUrl.protocol)) {
                 return { ok: false, message: 'Тип ссылки на видео не поддерживается.' };
             }
-            mediaUrl = parsedUrl.href;
+            mediaUrl = getExternalPlayerMediaUrl(parsedUrl.href);
         } catch (error) {
             return { ok: false, message: 'Некорректная ссылка на видео.' };
         }
