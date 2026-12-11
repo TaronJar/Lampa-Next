@@ -1,6 +1,6 @@
 # Lampa Next
 
-Десктопный форк проекта [Lampa](https://github.com/yumata/lampa-source) с доп возможности.
+Десктопный форк проекта [Lampa](https://github.com/yumata/lampa-source) с дополнительными возможностями.
 
 ## Возможности
 
