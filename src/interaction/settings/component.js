@@ -160,7 +160,6 @@ function Component(name, component_params = {}){
             else if (name === 'torrserver_gst_stop') result = await window.lampaDesktop.torrServerStop()
             else if (name === 'torrserver_gst_restart') result = await window.lampaDesktop.torrServerRestart()
             else if (name === 'torrserver_gst_check') result = await window.lampaDesktop.torrServerStatus()
-            else if (name === 'torrserver_gst_update') result = await window.lampaDesktop.torrServerInstall()
             else if (name === 'torrserver_gst_autostart') result = await window.lampaDesktop.torrServerAutoStart(!managerStatus?.autoStart)
             else if (name === 'torrserver_gst_folder') result = await window.lampaDesktop.torrServerOpenFolder()
             else if (name === 'torrserver_gst_logs') result = await window.lampaDesktop.torrServerOpenLogs()
