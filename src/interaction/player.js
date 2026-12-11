@@ -707,15 +707,25 @@ function start(data, need, inner){
             listener.send('external',data)
         })
     }
-    else if(Platform.desktop() && Storage.field(player_need) == 'other' || launch_player == 'other'){
-        const path = Storage.field('player_nw_path')
+    else if(Platform.desktop() && (Storage.field(player_need) == 'other' || launch_player == 'other')){
+        const path = String(Storage.field('player_nw_path') || '')
         const supportedTypes = Object.values(ExternalPlayer.PLAYER_TYPES)
         const detectedType = supportedTypes.find(type => path.toLowerCase().indexOf(type) !== -1)
 
         Preroll.show(data,()=>{
             const url = Torserver.toPlayUrl(data.url)
 
-            if (detectedType) {
+            if (Platform.is('electron') && window.lampaDesktop) {
+                window.lampaDesktop.playExternal(url).then((result)=>{
+                    if(!result || !result.ok) {
+                        Noty.show(result && result.message ? result.message : Lang.translate('player_not_found'))
+                    }
+                }).catch((error)=>{
+                    console.error('Desktop', 'Не удалось запустить внешний плеер:', error)
+                    Noty.show(Lang.translate('player_not_found'))
+                })
+            }
+            else if (detectedType) {
                 ExternalPlayer.openPlayer(url, data, {
                     type: detectedType,
                     fullscreen: Storage.field('player_external_fullscreen'),
