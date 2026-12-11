@@ -3,6 +3,7 @@
 const { app, BrowserWindow, dialog, ipcMain, session } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const createTorrServerManager = require('./torrserver-manager');
 
 // Lampa Next: отдельная папка пользовательских данных
 app.setName('Lampa Next');
@@ -19,6 +20,7 @@ app.setPath('userData', userDataPath);
 let mainWindow;
 let externalPlayerPath = null;
 let externalPlayerProcess = null;
+let torrServerManager = null;
 
 const externalPlayerConfigPath = path.join(userDataPath, 'external-player.json');
 
@@ -56,6 +58,43 @@ function getExternalPlayerArgs(executablePath, mediaUrl) {
     }
 
     return [mediaUrl];
+}
+
+function registerTorrServerHandlers() {
+    const handlers = {
+        'lampa-desktop:torrserver-status': () => torrServerManager.status(),
+        'lampa-desktop:torrserver-install': () => torrServerManager.install(),
+        'lampa-desktop:torrserver-start': () => torrServerManager.start(),
+        'lampa-desktop:torrserver-stop': () => torrServerManager.stop(),
+        'lampa-desktop:torrserver-restart': () => torrServerManager.restart(),
+        'lampa-desktop:torrserver-autostart': (_event, enabled) => {
+            if (typeof enabled !== 'boolean') return torrServerManager.status();
+            return torrServerManager.toggleAutoStart(enabled);
+        },
+        'lampa-desktop:torrserver-open-folder': () => torrServerManager.openFolder(),
+        'lampa-desktop:torrserver-open-logs': () => torrServerManager.openLogs(),
+        'lampa-desktop:torrserver-uninstall': async () => {
+            const result = await dialog.showMessageBox(mainWindow, {
+                type: 'warning',
+                buttons: ['Удалить', 'Отмена'],
+                defaultId: 1,
+                cancelId: 1,
+                title: 'Удаление TorrServer GST',
+                message: 'Удалить исполняемый файл TorrServer GST?',
+                detail: 'Папки config и data останутся на компьютере. Их можно удалить вручную.'
+            });
+
+            if (result.response !== 0) return torrServerManager.status();
+            return torrServerManager.uninstall();
+        }
+    };
+
+    Object.entries(handlers).forEach(([channel, handler]) => {
+        ipcMain.handle(channel, (event, ...args) => {
+            if (!isTrustedMainFrame(event)) return null;
+            return handler(event, ...args);
+        });
+    });
 }
 
 function registerExternalPlayerHandlers() {
@@ -294,6 +333,10 @@ function watchDevelopmentBuild() {
 app.whenReady().then(() => {
     registerExternalPlayerHandlers();
 
+    torrServerManager = createTorrServerManager(userDataPath, require('electron').shell);
+    registerTorrServerHandlers();
+    torrServerManager.startOnLaunch();
+
     if (process.platform === 'win32') {
         ipcMain.handle('lampa-desktop:window-control', (event, action) => {
             const window = BrowserWindow.fromWebContents(event.sender);
@@ -353,6 +396,7 @@ app.whenReady().then(() => {
 });
 
 app.on('before-quit', () => {
+    if (torrServerManager) torrServerManager.shutdown();
     if (reloadTimer) {
         clearTimeout(reloadTimer);
         reloadTimer = null;
