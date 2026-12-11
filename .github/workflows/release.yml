@@ -118,10 +118,12 @@ jobs:
 
           if ($releaseExitCode -eq 0) {
             $release = ($releaseOutput -join "`n") | ConvertFrom-Json
-            if (-not $release.draft) {
-              throw "Release $tag is already published. Refusing to overwrite a public release."
+            if ($release.draft) {
+              Write-Host "Reusing existing draft release $tag."
             }
-            Write-Host "Reusing existing draft release $tag."
+            else {
+              Write-Host "Reusing already-published release $tag and attaching verified build assets."
+            }
           }
           elseif (($releaseOutput -join "`n") -match '(?i)(HTTP 404|Not Found|404)') {
             Write-Host "Creating draft release $tag."
@@ -136,7 +138,7 @@ jobs:
 
           gh release edit "$tag" --title "$title" --notes-file release-notes.md
           if ($LASTEXITCODE -ne 0) {
-            throw "Failed to update draft release metadata for $tag."
+            throw "Failed to update release metadata for $tag."
           }
 
       - name: Upload installer files
@@ -177,20 +179,21 @@ jobs:
           }
 
           $release = ($releaseOutput -join "`n") | ConvertFrom-Json
-          if (-not $release.isDraft) {
-            throw "Release $tag is not a draft. Refusing to change its publication state."
-          }
-
           $actualAssets = @($release.assets | ForEach-Object { $_.name })
           $missingAssets = @($expectedAssets | Where-Object { $_ -notin $actualAssets })
           if ($missingAssets.Count -gt 0) {
             throw "Release $tag is missing required assets: $($missingAssets -join ', ')"
           }
 
-          Write-Host "All required assets are present. Publishing $tag."
-          gh release edit "$tag" --draft=false --title "Lampa Next $tag" --notes-file release-notes.md
-          if ($LASTEXITCODE -ne 0) {
-            throw "Failed to publish release $tag."
+          if ($release.isDraft) {
+            Write-Host "All required assets are present. Publishing draft release $tag."
+            gh release edit "$tag" --draft=false --title "Lampa Next $tag" --notes-file release-notes.md
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to publish release $tag."
+            }
+          }
+          else {
+            Write-Host "All required assets are present on already-published release $tag."
           }
 
           $publishedOutput = gh release view "$tag" --json assets,isDraft,tagName 2>&1
