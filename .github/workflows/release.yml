@@ -1,0 +1,68 @@
+name: Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build Windows installer
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate version and extract release notes
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+)$') {
+            throw "Invalid release tag: $tag. Expected vX.Y.Z."
+          }
+
+          $version = $Matches.version
+          $package = Get-Content package.json -Raw | ConvertFrom-Json
+          if ($package.version -ne $version) {
+            throw "Tag version ($version) does not match package.json ($($package.version))."
+          }
+
+          $changelog = Get-Content CHANGELOG.md -Raw
+          $pattern = "(?ms)^## \[$([regex]::Escape($version))\].*?(?=^## \[|\z)"
+          $section = [regex]::Match($changelog, $pattern)
+          if (-not $section.Success) {
+            throw "CHANGELOG.md has no section for version $version."
+          }
+
+          $notes = $section.Value -replace '^## \[[^\]]+\].*\r?\n', ''
+          if ([string]::IsNullOrWhiteSpace($notes)) {
+            throw "CHANGELOG.md section for version $version is empty."
+          }
+
+          $encoding = New-Object System.Text.UTF8Encoding($false)
+          [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE\release-notes.md", $notes.Trim(), $encoding)
+
+      - name: Build installer and update metadata
+        run: npm run desktop:build && npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add CHANGELOG notes to draft release
+        run: gh release edit "${{ github.ref_name }}" --title "Lampa Next ${{ github.ref_name }}" --notes-file release-notes.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
