@@ -25,16 +25,20 @@ function initCardPreview(){
             padding: 10px;
             gap: 10px;
             box-sizing: border-box;
-            color: #fff;
-            background: rgba(22, 24, 28, .98);
-            border: 1px solid rgba(255,255,255,.14);
+            color: #f7f8fb;
+            background: rgba(20, 23, 30, .72);
+            -webkit-backdrop-filter: blur(18px) saturate(155%);
+            backdrop-filter: blur(18px) saturate(155%);
+            border: 1px solid rgba(255,255,255,.2);
             border-radius: 14px;
-            box-shadow: 0 14px 38px rgba(0,0,0,.42);
+            box-shadow: 0 14px 38px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.08);
             pointer-events: none;
             opacity: 0;
             visibility: hidden;
             transition: opacity .12s ease;
-            font-family: inherit;
+            font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
         }
         .lampa-next-card-preview.is-visible {
             opacity: 1;
@@ -65,7 +69,8 @@ function initCardPreview(){
             margin: 0 0 5px;
             font-size: 15px;
             line-height: 1.3;
-            font-weight: 700;
+            font-weight: 650;
+            letter-spacing: -.15px;
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
@@ -73,9 +78,11 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__meta {
             margin-bottom: 5px;
-            color: rgba(255,255,255,.62);
+            color: rgba(190, 220, 255, .9);
             font-size: 11px;
             line-height: 1.35;
+            font-weight: 600;
+            letter-spacing: .1px;
         }
         .lampa-next-card-preview__rating {
             color: #f5c451;
@@ -90,8 +97,10 @@ function initCardPreview(){
             height: 45.675px;
             margin-top: 3px;
             color: rgba(255,255,255,.78);
-            font-size: 10.5px;
-            line-height: 1.45;
+            font-size: 11px;
+            line-height: 1.42;
+            font-weight: 450;
+            letter-spacing: .05px;
             overflow: hidden;
         }
         .lampa-next-card-preview__description-track {
@@ -172,13 +181,17 @@ function initCardPreview(){
             const data = card.card_data || {}
             const image = card.querySelector('.card__img')
             const cardTitle = card.querySelector('.card__title')
-            const cardAge = card.querySelector('.card__age')
-            const cardVote = card.querySelector('.card__vote')
+            const genreElement = card.querySelector('.card__genre, .card__genres')
             const name = data.title || data.name || data.original_title || (cardTitle && cardTitle.textContent) || ''
-            const genres = Array.isArray(data.genres) ? data.genres.map(item => typeof item === 'string' ? item : item.name).filter(Boolean).slice(0, 2).join(' · ') : ''
+            const genreSource = data.genres || data.genre_names || data.genre || ''
+            const genreList = Array.isArray(genreSource)
+                ? genreSource.map(item => typeof item === 'string' ? item : item && (item.name || item.title)).filter(Boolean)
+                : (typeof genreSource === 'string' ? genreSource.split(/[,|·]/).map(item => item.trim()).filter(Boolean) : [])
+            const genres = genreList.slice(0, 3).join(' · ') || (genreElement && genreElement.textContent.trim()) || ''
 
             title.textContent = name
             meta.textContent = genres
+            meta.style.display = genres ? '' : 'none'
             rating.textContent = ''
             description.innerHTML = ''
             const descriptionTrack = document.createElement('div')
