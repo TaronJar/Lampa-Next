@@ -124,7 +124,7 @@ function initCardPreview(){
 
         // Привязываем предпросмотр к обложке, не учитывая заголовок и подписи карточки.
         const left = rect.right - width / 2
-        const top = rect.bottom - height / 2
+        const top = rect.bottom - height / 2 - 24
 
         preview.style.left = left + 'px'
         preview.style.top = top + 'px'
