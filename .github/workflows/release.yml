@@ -69,6 +69,7 @@ jobs:
         run: npm run desktop:build && npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EP_GH_IGNORE_TIME: 'true'
 
       - name: Add CHANGELOG notes to draft release
         run: gh release edit "$env:RELEASE_TAG" --title "Lampa Next $env:RELEASE_TAG" --notes-file release-notes.md
