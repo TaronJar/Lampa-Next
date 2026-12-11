@@ -11,6 +11,26 @@ import LangChoice from '../interaction/lang'
  * @returns {void}
  */
 function init(){
+    const applyCardFocusColor = (value)=>{
+        const colors = {
+            white: '#ffffff',
+            blue: '#4d9cff',
+            cyan: '#22d3ee',
+            purple: '#a78bfa',
+            green: '#4ade80',
+            orange: '#fb923c',
+            pink: '#f472b6',
+            red: '#f87171'
+        }
+
+        document.documentElement.style.setProperty('--lampa-card-focus-color', colors[value] || colors.white)
+    }
+
+    applyCardFocusColor(Storage.get('card_focus_color', 'white'))
+    Storage.listener.follow('change', (e)=>{
+        if(e.name === 'card_focus_color') applyCardFocusColor(e.value)
+    })
+
     Settings.listener.follow('open', function (e){
         if(e.name == 'more' && window.location.protocol == 'https:'){
             $('[data-name="protocol"]',e.body).remove()
