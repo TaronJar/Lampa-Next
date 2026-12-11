@@ -125,6 +125,32 @@ function init(){
             description: 'Включая этот параметр, вы самостоятельно несёте ответственность за использование сторонних плагинов и возможные последствия.'
         }
     })
+    if (window.lampaDesktop && window.lampaDesktop.platform === 'win32') {
+        Lampa.SettingsApi.addParam({
+            component: 'lampa_next_interface',
+            param: {
+                name: 'titlebar_color',
+                type: 'select',
+                values: {
+                    default: 'Стандартный',
+                    transparent: 'Прозрачный',
+                    blue: '#{settings_interface_card_focus_color_blue}',
+                    cyan: '#{settings_interface_card_focus_color_cyan}',
+                    purple: '#{settings_interface_card_focus_color_purple}',
+                    green: '#{settings_interface_card_focus_color_green}',
+                    orange: '#{settings_interface_card_focus_color_orange}',
+                    pink: '#{settings_interface_card_focus_color_pink}',
+                    red: '#{settings_interface_card_focus_color_red}'
+                },
+                default: 'default'
+            },
+            field: {
+                name: 'Цвет панели заголовка',
+                description: 'Изменяет цвет верхней панели окна Lampa Next.'
+            }
+        })
+    }
+
     Lampa.SettingsApi.addParam({
         component: 'lampa_next_interface',
         param: {
