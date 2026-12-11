@@ -448,8 +448,6 @@ function createTorrServerManager(userDataPath, shell) {
     }
 
     async function checkUpdates() {
-        const state = readState();
-
         // Release checks are relevant only after the managed GST binary is installed.
         if (!fs.existsSync(executablePath)) {
             return {
