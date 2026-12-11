@@ -13,6 +13,7 @@ let body
 let listener = Subscribe()
 let last = ''
 let main
+let current_component
 
 /**
  * Инициализация настроек
@@ -106,7 +107,15 @@ function swipeAction(){
  * @returns {void}
  */
 function create(name, params = {}){
-    let comp = new Component(name, params)
+    if(current_component) current_component.destroy()
+
+    let component_params = { ...params }
+
+    if(params.returnTo) component_params.onBack = ()=>create(params.returnTo)
+    component_params.onNavigate = (next)=>create(next, { returnTo: name })
+
+    let comp = new Component(name, component_params)
+    current_component = comp
 
     body.empty().append(comp.render())
 
