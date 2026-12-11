@@ -14,6 +14,14 @@ const desktopApi = {
     torrServerStatus: () => ipcRenderer.invoke('lampa-desktop:torrserver-status'),
     torrServerCheckUpdates: () => ipcRenderer.invoke('lampa-desktop:torrserver-check-updates'),
     torrServerInstall: () => ipcRenderer.invoke('lampa-desktop:torrserver-install'),
+    onTorrServerInstallProgress: (callback) => {
+        if (typeof callback !== 'function') return () => {};
+
+        const listener = (_event, progress) => callback(progress);
+        ipcRenderer.on('lampa-desktop:torrserver-install-progress', listener);
+
+        return () => ipcRenderer.removeListener('lampa-desktop:torrserver-install-progress', listener);
+    },
     torrServerStart: () => ipcRenderer.invoke('lampa-desktop:torrserver-start'),
     torrServerStop: () => ipcRenderer.invoke('lampa-desktop:torrserver-stop'),
     torrServerRestart: () => ipcRenderer.invoke('lampa-desktop:torrserver-restart'),
