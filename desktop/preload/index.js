@@ -7,6 +7,8 @@ const WINDOW_CONTROLS_WIDTH = 138;
 
 const desktopApi = {
     isDesktop: true,
+    platform: process.platform,
+    arch: process.arch,
     selectExternalPlayer: () => ipcRenderer.invoke('lampa-desktop:select-external-player'),
     playExternal: (url) => ipcRenderer.invoke('lampa-desktop:play-external', url),
     torrServerStatus: () => ipcRenderer.invoke('lampa-desktop:torrserver-status'),
