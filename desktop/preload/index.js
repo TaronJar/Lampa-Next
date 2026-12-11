@@ -232,9 +232,9 @@ if (process.platform === 'win32') {
                 }
 
                 body {
-                    top: 0 !important;
+                    top: ${TITLE_BAR_HEIGHT}px !important;
                     height: calc(100% - ${TITLE_BAR_HEIGHT}px) !important;
-                    transform: translateY(${TITLE_BAR_HEIGHT}px) !important;
+                    transform: none !important;
                 }
 
                 body.lampa-desktop--fullscreen {
