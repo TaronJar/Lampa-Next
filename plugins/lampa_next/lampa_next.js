@@ -19,9 +19,9 @@ function initCardPreview(){
             flex-direction: row;
             align-items: flex-start;
             width: 350px;
-            height: 190px;
-            min-height: 190px;
-            max-height: 190px;
+            height: 125px;
+            min-height: 125px;
+            max-height: 125px;
             padding: 10px;
             gap: 10px;
             box-sizing: border-box;
@@ -50,7 +50,7 @@ function initCardPreview(){
             width: 70px;
             height: 105px;
             object-fit: cover;
-            border-radius: 1.4em;
+            border-radius: 1em;
             background: rgba(255,255,255,.08);
         }
         .lampa-next-card-preview__content {
@@ -178,14 +178,28 @@ function initCardPreview(){
         showTimer = setTimeout(()=>{
             if(activeCard !== card || !card.isConnected) return
 
-            const data = card.card_data || {}
+            const data = card.card_data || card.data || {}
             const image = card.querySelector('.card__img')
             const cardTitle = card.querySelector('.card__title')
             const genreElement = card.querySelector('.card__genre, .card__genres')
             const name = data.title || data.name || data.original_title || (cardTitle && cardTitle.textContent) || ''
-            const genreSource = data.genres || data.genre_names || data.genre || ''
+            const genreSource = data.genres || data.genre_names || data.genre || data.genre_ids || ''
+            const genreNames = {
+                28: 'Боевик', 12: 'Приключения', 16: 'Мультфильм', 35: 'Комедия',
+                80: 'Криминал', 99: 'Документальный', 18: 'Драма', 10751: 'Семейный',
+                14: 'Фэнтези', 36: 'История', 27: 'Ужасы', 10402: 'Музыка',
+                9648: 'Детектив', 10749: 'Мелодрама', 878: 'Фантастика',
+                10770: 'Телевизионный фильм', 53: 'Триллер', 10752: 'Военный', 37: 'Вестерн',
+                10759: 'Боевик и приключения', 10762: 'Детский', 10763: 'Новости',
+                10764: 'Реалити-шоу', 10765: 'Фантастика и фэнтези',
+                10766: 'Мыльная опера', 10767: 'Ток-шоу', 10768: 'Военный и политический'
+            }
             const genreList = Array.isArray(genreSource)
-                ? genreSource.map(item => typeof item === 'string' ? item : item && (item.name || item.title)).filter(Boolean)
+                ? genreSource.map(item => {
+                    if (typeof item === 'string') return item
+                    if (typeof item === 'number') return genreNames[item] || ''
+                    return item && (item.name || item.title || genreNames[item.id]) || ''
+                }).filter(Boolean)
                 : (typeof genreSource === 'string' ? genreSource.split(/[,|·]/).map(item => item.trim()).filter(Boolean) : [])
             const genres = genreList.slice(0, 3).join(' · ') || (genreElement && genreElement.textContent.trim()) || ''
 
