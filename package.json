@@ -86,7 +86,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "uninstallDisplayName": "Lampa Next",
-      "shortcutName": "Lampa Next",
+      "shortcutName": "Lampa Next"
     },
     "copyright": "Copyright © 2026 TaronJar",
     "artifactName": "Lampa-Next-Setup-${version}.${ext}",
