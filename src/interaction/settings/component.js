@@ -43,23 +43,28 @@ function Component(name, component_params = {}){
 
         let state = !status.installed
             ? Lang.translate('settings_server_gst_state_missing')
-            : status.running
-                ? Lang.translate('settings_server_gst_state_running')
-                : Lang.translate('settings_server_gst_state_stopped')
+            : status.serverType === 'managed-gst'
+                ? Lang.translate('settings_server_gst_state_managed')
+                : status.serverType === 'external-gst'
+                    ? Lang.translate('settings_server_gst_state_external')
+                    : status.serverType === 'ordinary'
+                        ? Lang.translate('settings_server_gst_state_ordinary')
+                        : Lang.translate('settings_server_gst_state_stopped')
 
         let details = Lang.translate('settings_server_gst_state') + ': ' + state
-        if (status.version) details += ' · ' + Lang.translate('settings_server_gst_version') + ': ' + status.version
+        const detectedVersion = status.serverVersion || status.version
+        if (detectedVersion) details += ' · ' + Lang.translate('settings_server_gst_version') + ': ' + detectedVersion
         if (status.updateAvailable) details += ' · ' + Lang.translate('settings_server_gst_update_available') + ': ' + status.latestVersion
         else if (status.latestVersion) details += ' · ' + Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
         if (status.updateError) details += ' · ' + status.updateError
         if (message) details += ' · ' + message
 
         comp.find('.torrserver-gst-manager__status').text(details)
-        comp.find('[data-name="torrserver_gst_install"]').toggleClass('hide', status.installed)
-        comp.find('[data-name="torrserver_gst_start"]').toggleClass('hide', !status.installed || status.running)
+        comp.find('[data-name="torrserver_gst_install"]').toggleClass('hide', status.installed || status.serverType !== 'none')
+        comp.find('[data-name="torrserver_gst_start"]').toggleClass('hide', !status.installed || status.serverType !== 'none')
         comp.find('[data-name="torrserver_gst_stop"]').toggleClass('hide', !status.installed || !status.running || !status.managedProcess)
         comp.find('[data-name="torrserver_gst_restart"]').toggleClass('hide', !status.installed || !status.managedProcess)
-        comp.find('[data-name="torrserver_gst_update"]').toggleClass('hide', !status.installed || !status.updateAvailable)
+        comp.find('[data-name="torrserver_gst_update"]').toggleClass('hide', !status.installed || !status.updateAvailable || status.serverType !== 'none')
         comp.find('[data-name="torrserver_gst_autostart"]').toggleClass('hide', !status.installed)
         comp.find('[data-name="torrserver_gst_connect"]').toggleClass('hide', !status.gstAvailable)
         comp.find('[data-name="torrserver_gst_folder"]').toggleClass('hide', !status.installed)
