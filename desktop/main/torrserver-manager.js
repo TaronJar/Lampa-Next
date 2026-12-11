@@ -239,6 +239,60 @@ function createTorrServerManager(userDataPath, shell) {
         });
     }
 
+    function updateGStreamerSettings(config) {
+        return new Promise((resolve, reject) => {
+            const body = JSON.stringify({ action: 'set', config });
+            const request = http.request(`http://${HOST}:${PORT}/gst/settings`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Content-Length': Buffer.byteLength(body)
+                },
+                timeout: 5000
+            }, response => {
+                let responseBody = '';
+                response.setEncoding('utf8');
+                response.on('data', chunk => {
+                    responseBody += chunk;
+                    if (responseBody.length > 64 * 1024) request.destroy(new Error('Ответ настроек TorrServer GST слишком большой.'));
+                });
+                response.on('end', () => {
+                    if (response.statusCode < 200 || response.statusCode >= 300) {
+                        return reject(new Error(`Не удалось сохранить настройки GStreamer: HTTP ${response.statusCode}.`));
+                    }
+                    resolve(true);
+                });
+            });
+
+            request.on('timeout', () => request.destroy(new Error('Истекло время ожидания сохранения настроек GStreamer.')));
+            request.on('error', reject);
+            request.end(body);
+        });
+    }
+
+    async function enableDefaultAviTranscoding() {
+        const response = await requestEndpoint('/gst/settings', 5000);
+        if (!response.reachable) {
+            throw new Error('Не удалось получить настройки GStreamer после запуска TorrServer GST.');
+        }
+
+        let settings;
+        try {
+            settings = JSON.parse(response.body);
+        } catch (_) {
+            throw new Error('TorrServer GST вернул некорректные настройки GStreamer.');
+        }
+
+        if (!settings.built_in || !settings.config || typeof settings.config !== 'object') {
+            throw new Error('В установленной сборке TorrServer GST недоступны настройки GStreamer.');
+        }
+
+        await updateGStreamerSettings({
+            ...settings.config,
+            TranscodeAVI: true
+        });
+    }
+
     function requestEndpoint(endpoint, timeout = 1200) {
         return new Promise(resolve => {
             const request = http.get(`http://${HOST}:${PORT}${endpoint}`, response => {
@@ -533,6 +587,7 @@ function createTorrServerManager(userDataPath, shell) {
 
             report('starting', { percent: 100 });
             await startInternal();
+            await enableDefaultAviTranscoding();
             writeState({ ...readState(), autoStart: true });
             report('completed', { percent: 100 });
             const result = await status();
