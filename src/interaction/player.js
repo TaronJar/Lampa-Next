@@ -715,15 +715,19 @@ function start(data, need, inner){
         Preroll.show(data,()=>{
             const url = Torserver.toPlayUrl(data.url)
 
-            if (Platform.is('electron') && window.lampaDesktop) {
-                window.lampaDesktop.playExternal(url).then((result)=>{
-                    if(!result || !result.ok) {
-                        Noty.show(result && result.message ? result.message : Lang.translate('player_not_found'))
-                    }
-                }).catch((error)=>{
-                    console.error('Desktop', 'Не удалось запустить внешний плеер:', error)
+            if (Platform.is('electron')) {
+                if (window.lampaDesktop) {
+                    window.lampaDesktop.playExternal(url).then((result)=>{
+                        if(!result || !result.ok) {
+                            Noty.show(result && result.message ? result.message : Lang.translate('player_not_found'))
+                        }
+                    }).catch((error)=>{
+                        console.error('Desktop', 'Не удалось запустить внешний плеер:', error)
+                        Noty.show(Lang.translate('player_not_found'))
+                    })
+                } else {
                     Noty.show(Lang.translate('player_not_found'))
-                })
+                }
             }
             else if (detectedType) {
                 ExternalPlayer.openPlayer(url, data, {
