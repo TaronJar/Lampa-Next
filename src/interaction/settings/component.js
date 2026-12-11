@@ -4,11 +4,14 @@ import Scroll from '../../interaction/scroll'
 import Params from '../settings/params'
 import Platform from '../../core/platform.js'
 import Api from './api'
+import Storage from '../../core/storage/storage'
 
 function Component(name, component_params = {}){
     let scrl = new Scroll({mask: true, over:true, step: 200})
     let comp = Template.get('settings_'+name)
     let last
+    let managerStatus = null
+    let managerBusy = false
 
     scrl.addSwipeDown(()=>{
         Controller.back()
@@ -27,10 +30,130 @@ function Component(name, component_params = {}){
         })
     }
 
+    function updateTorrServerManager(status, message) {
+        if (!comp || !status) return
+
+        managerStatus = status
+
+        let state = !status.installed
+            ? 'Не установлен'
+            : status.running ? 'Запущен' : 'Остановлен'
+
+        let details = 'Состояние: ' + state
+        if (status.version) details += ' · Версия: ' + status.version
+        if (status.updateAvailable) details += ' · Доступно обновление: ' + status.latestVersion
+        else if (status.latestVersion) details += ' · Последняя версия: ' + status.latestVersion
+        if (status.updateError) details += ' · Проверка обновлений: ' + status.updateError
+        if (message) details += ' · ' + message
+
+        comp.find('.torrserver-gst-manager__status').text(details)
+        comp.find('[data-name="torrserver_gst_install"]').toggleClass('hide', status.installed)
+        comp.find('[data-name="torrserver_gst_start"]').toggleClass('hide', !status.installed || status.running)
+        comp.find('[data-name="torrserver_gst_stop"]').toggleClass('hide', !status.installed || !status.running || !status.managedProcess)
+        comp.find('[data-name="torrserver_gst_restart"]').toggleClass('hide', !status.installed || !status.managedProcess)
+        comp.find('[data-name="torrserver_gst_update"]').toggleClass('hide', !status.installed || !status.updateAvailable)
+        comp.find('[data-name="torrserver_gst_autostart"]').toggleClass('hide', !status.installed)
+        comp.find('[data-name="torrserver_gst_connect"]').toggleClass('hide', !status.gstAvailable)
+        comp.find('[data-name="torrserver_gst_folder"]').toggleClass('hide', !status.installed)
+        comp.find('[data-name="torrserver_gst_logs"]').toggleClass('hide', !status.installed)
+        comp.find('[data-name="torrserver_gst_uninstall"]').toggleClass('hide', !status.installed)
+
+        comp.find('[data-name="torrserver_gst_autostart"] .settings-param__name')
+            .text('Автозапуск: ' + (status.autoStart ? 'включён' : 'выключен'))
+    }
+
+    function connectLocalTorrServer() {
+        const localUrl = 'http://127.0.0.1:8090'
+        const one = Storage.get('torrserver_url', '')
+        const two = Storage.get('torrserver_url_two', '')
+        const isLocal = value => /^https?:\/\/(127\.0\.0\.1|localhost)(:8090)?\/?$/i.test(value || '')
+
+        let target = ''
+
+        if (!one || isLocal(one)) {
+            Storage.set('torrserver_url', localUrl)
+            target = 'one'
+        }
+        else if (!two || isLocal(two)) {
+            Storage.set('torrserver_url_two', localUrl)
+            target = 'two'
+        }
+
+        if (!target) {
+            return 'Оба адреса TorrServer уже заняты. Освободите один адрес, чтобы подключить локальный сервер.'
+        }
+
+        Storage.set('torrserver_use_link', target)
+        Storage.set('torrserver_gts', true)
+
+        return 'Локальный TorrServer подключён, транскодирование включено.'
+    }
+
+    async function refreshTorrServerManager(message) {
+        if (!window.lampaDesktop || !window.lampaDesktop.torrServerStatus) return
+
+        try {
+            const status = await window.lampaDesktop.torrServerStatus()
+            updateTorrServerManager(status, message)
+        }
+        catch (error) {
+            updateTorrServerManager(managerStatus, error.message || 'Не удалось получить состояние менеджера.')
+        }
+    }
+
+    async function runTorrServerManagerAction(name) {
+        if (managerBusy || !window.lampaDesktop) return
+        managerBusy = true
+
+        try {
+            let result
+            let message = ''
+
+            if (name === 'torrserver_gst_install') result = await window.lampaDesktop.torrServerInstall()
+            else if (name === 'torrserver_gst_start') result = await window.lampaDesktop.torrServerStart()
+            else if (name === 'torrserver_gst_stop') result = await window.lampaDesktop.torrServerStop()
+            else if (name === 'torrserver_gst_restart') result = await window.lampaDesktop.torrServerRestart()
+            else if (name === 'torrserver_gst_check') result = await window.lampaDesktop.torrServerStatus()
+            else if (name === 'torrserver_gst_update') result = await window.lampaDesktop.torrServerInstall()
+            else if (name === 'torrserver_gst_autostart') result = await window.lampaDesktop.torrServerAutoStart(!managerStatus?.autoStart)
+            else if (name === 'torrserver_gst_connect') {
+                message = connectLocalTorrServer()
+                result = await window.lampaDesktop.torrServerStatus()
+            }
+            else if (name === 'torrserver_gst_folder') result = await window.lampaDesktop.torrServerOpenFolder()
+            else if (name === 'torrserver_gst_logs') result = await window.lampaDesktop.torrServerOpenLogs()
+            else if (name === 'torrserver_gst_uninstall') result = await window.lampaDesktop.torrServerUninstall()
+
+            if (result && typeof result.installed === 'boolean') {
+                if (result.gstAvailable && (name === 'torrserver_gst_install' || name === 'torrserver_gst_update' || name === 'torrserver_gst_start')) {
+                    message = connectLocalTorrServer()
+                }
+                updateTorrServerManager(result, message)
+            }
+            else {
+                await refreshTorrServerManager(message)
+            }
+        }
+        catch (error) {
+            await refreshTorrServerManager(error.message || 'Операция не выполнена.')
+        }
+        finally {
+            managerBusy = false
+        }
+    }
+
+    function onManagerButton(event) {
+        if (event && typeof event.name === 'string' && event.name.indexOf('torrserver_gst_') === 0) {
+            runTorrServerManagerAction(event.name)
+        }
+    }
+
     /**
      * Билдим все события
      */
     function buildEvents(){
+        if(!Platform.is('electron')) comp.find('.is--electron').remove()
+
         if(!Platform.is('android')){
             comp.find('.is--android').remove()
         }
@@ -61,6 +184,10 @@ function Component(name, component_params = {}){
         scrl.render().css('max-height', window.innerWidth <= 480 ? window.innerHeight * 0.6 : 'unset')
 
         Params.bind(comp.find('.selector'), comp)
+
+        Params.listener.follow('button', onManagerButton)
+
+        if(Platform.is('electron')) refreshTorrServerManager()
 
         Params.listener.follow('update_scroll',updateScroll)
 
@@ -152,6 +279,7 @@ function Component(name, component_params = {}){
                 comp.remove()
     
                 Params.listener.remove('update_scroll',updateScroll)
+                Params.listener.remove('button', onManagerButton)
 
                 if(component_params.onBack) component_params.onBack()
                 else Controller.toggle('settings')
@@ -172,6 +300,7 @@ function Component(name, component_params = {}){
         comp = null
 
         Params.listener.remove('update_scroll',updateScroll)
+        Params.listener.remove('button', onManagerButton)
     }
 
     /**
