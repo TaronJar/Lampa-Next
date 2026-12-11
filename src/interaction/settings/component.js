@@ -120,7 +120,7 @@ function Component(name, component_params = {}){
             const status = await window.lampaDesktop.torrServerStatus()
             updateTorrServerManager(status, message)
 
-            if (window.lampaDesktop.torrServerCheckUpdates) {
+            if (status.installed && window.lampaDesktop.torrServerCheckUpdates) {
                 const updates = await window.lampaDesktop.torrServerCheckUpdates()
                 updateTorrServerManager({ ...status, ...updates }, message)
             }
