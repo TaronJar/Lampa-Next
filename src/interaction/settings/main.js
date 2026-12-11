@@ -21,11 +21,6 @@ function Main(){
         if(!window.lampa_settings.torrents_use){
             comp.find('[data-component="parser"]').remove()
             comp.find('[data-component="server"]').remove()
-            comp.find('[data-component="torrserver_gst"]').remove()
-        }
-
-        if(!window.lampaDesktop || window.lampaDesktop.platform !== 'win32' || window.lampaDesktop.arch !== 'x64'){
-            comp.find('[data-component="torrserver_gst"]').remove()
         }
 
         scrl.render().css('max-height', window.innerWidth <= 480 ? window.innerHeight * 0.6 : 'unset')
