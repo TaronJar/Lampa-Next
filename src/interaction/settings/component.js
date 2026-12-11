@@ -193,7 +193,7 @@ function Component(name, component_params = {}){
             let message = ''
 
             if (name === 'torrserver_gst_advanced') {
-                if (component_params.onNavigate) component_params.onNavigate('torrserver_gst_advanced')
+                if (component_params.onNavigate) component_params.onNavigate('torrserver_gst_advanced', 'torrserver_gst_advanced')
                 return
             }
             else if (name === 'torrserver_gst_primary') {
@@ -353,7 +353,8 @@ function Component(name, component_params = {}){
 
         buildEvents()
 
-        if(typeof component_params.last_index !== 'undefined' && component_params.last_index > 0) last = comp.find('.selector').eq(component_params.last_index)[0]
+        if(component_params.focus_name) last = comp.find('[data-name="' + component_params.focus_name + '"]')[0]
+        else if(typeof component_params.last_index !== 'undefined' && component_params.last_index > 0) last = comp.find('.selector').eq(component_params.last_index)[0]
 
         Controller.add('settings_component',{
             toggle: ()=>{
