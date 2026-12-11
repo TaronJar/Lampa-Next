@@ -99,10 +99,7 @@ export default {
     settings_main_plugins: 'Extensions',
     settings_main_rest: 'Other',
 
-    settings_lampa_next_interface_descr: 'History of changes to the appearance and controls.',
-    settings_lampa_next_interface_title: 'Interface changes',
-    settings_lampa_next_interface_101: 'Version 1.0.1',
-    settings_lampa_next_interface_101_descr: 'Added a dedicated Interface section to browse changes to the appearance of Lampa Next.',
+    settings_lampa_next_interface_descr: 'A space for future improvements to the appearance and controls.',
 
 
     settings_rest_start: 'Start page',
