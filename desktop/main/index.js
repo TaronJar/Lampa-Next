@@ -255,6 +255,27 @@ function createWindow() {
 
     const window = mainWindow;
 
+    // F11 управляет тем же HTML Fullscreen API, что и кнопка полноэкранного режима в Lampa.
+    // userGesture=true сохраняет право Chromium на вызов requestFullscreen().
+    window.webContents.on('before-input-event', (event, input) => {
+        if (input.type !== 'keyDown' || input.key !== 'F11' || input.isAutoRepeat) return;
+
+        event.preventDefault();
+
+        window.webContents.executeJavaScript(
+            `(async () => {
+                if (document.fullscreenElement) {
+                    await document.exitFullscreen();
+                } else {
+                    await document.documentElement.requestFullscreen();
+                }
+            })()`,
+            true
+        ).catch((error) => {
+            console.warn('[Desktop] Не удалось переключить полноэкранный режим:', error);
+        });
+    });
+
     if (process.env.LAMPA_DEV === '1') {
         window.webContents.on('before-input-event', (event, input) => {
             if (input.type !== 'keyDown' || input.isAutoRepeat) return;
