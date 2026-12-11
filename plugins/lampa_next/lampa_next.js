@@ -112,13 +112,13 @@ function initCardPreview(){
         const rect = card.getBoundingClientRect()
         const width = 350
         const height = 176
-        const gap = 16
-        let left = rect.right + gap
 
-        if(left + width > window.innerWidth - 12) left = rect.left - width - gap
+        // Закрепляем предпросмотр за правым нижним углом карточки,
+        // чтобы он частично накладывался на неё, как превью вкладки браузера.
+        let left = rect.right - width / 2
+        let top = rect.bottom - height / 2
+
         left = Math.max(12, Math.min(left, window.innerWidth - width - 12))
-
-        let top = rect.top + (rect.height - height) / 2
         top = Math.max(12, Math.min(top, window.innerHeight - height - 12))
 
         preview.style.left = left + 'px'
