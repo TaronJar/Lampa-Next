@@ -17,6 +17,144 @@ app.setPath('userData', userDataPath);
 
 
 let mainWindow;
+let externalPlayerPath = null;
+let externalPlayerProcess = null;
+
+const externalPlayerConfigPath = path.join(userDataPath, 'external-player.json');
+
+try {
+    const savedPlayer = JSON.parse(fs.readFileSync(externalPlayerConfigPath, 'utf8'));
+    if (typeof savedPlayer.path === 'string' && path.isAbsolute(savedPlayer.path)) {
+        externalPlayerPath = savedPlayer.path;
+    }
+} catch (error) {
+    // Плеер ещё не выбран или настройки отсутствуют.
+}
+
+function isTrustedMainFrame(event) {
+    return Boolean(
+        mainWindow &&
+        !mainWindow.isDestroyed() &&
+        event.sender === mainWindow.webContents &&
+        event.senderFrame === event.sender.mainFrame
+    );
+}
+
+function getExternalPlayerArgs(executablePath, mediaUrl) {
+    const executable = path.basename(executablePath).toLowerCase();
+
+    if (executable === 'vlc.exe') {
+        return ['--fullscreen', '--play-and-exit', mediaUrl];
+    }
+
+    if (['mpv.exe', 'mpvnet.exe'].includes(executable)) {
+        return ['--force-window=immediate', '--fullscreen', '--', mediaUrl];
+    }
+
+    if (['mpc-hc.exe', 'mpc-be.exe', 'mpc-qt.exe'].includes(executable)) {
+        return [mediaUrl, '/play', '/close', '/fullscreen'];
+    }
+
+    return [mediaUrl];
+}
+
+function registerExternalPlayerHandlers() {
+    ipcMain.handle('lampa-desktop:select-external-player', async (event) => {
+        if (!isTrustedMainFrame(event)) return null;
+
+        const result = await dialog.showOpenDialog(mainWindow, {
+            title: 'Выберите внешний видеоплеер',
+            buttonLabel: 'Выбрать',
+            properties: ['openFile'],
+            filters: [{ name: 'Программы Windows', extensions: ['exe'] }]
+        });
+
+        if (result.canceled || !result.filePaths.length) return null;
+
+        const selectedPath = result.filePaths[0];
+
+        try {
+            if (path.extname(selectedPath).toLowerCase() !== '.exe' || !fs.statSync(selectedPath).isFile()) {
+                return null;
+            }
+
+            externalPlayerPath = selectedPath;
+            fs.writeFileSync(
+                externalPlayerConfigPath,
+                JSON.stringify({ path: selectedPath }, null, 2),
+                'utf8'
+            );
+
+            return { name: path.basename(selectedPath) };
+        } catch (error) {
+            console.error('[Desktop] Не удалось сохранить выбранный плеер:', error);
+            return null;
+        }
+    });
+
+    ipcMain.handle('lampa-desktop:play-external', async (event, rawUrl) => {
+        if (!isTrustedMainFrame(event)) {
+            return { ok: false, message: 'Запрос запуска плеера отклонён.' };
+        }
+
+        if (typeof rawUrl !== 'string' || rawUrl.length > 8192) {
+            return { ok: false, message: 'Некорректная ссылка на видео.' };
+        }
+
+        let mediaUrl;
+
+        try {
+            const parsedUrl = new URL(rawUrl);
+            if (!['http:', 'https:', 'rtsp:', 'rtmp:', 'udp:'].includes(parsedUrl.protocol)) {
+                return { ok: false, message: 'Тип ссылки на видео не поддерживается.' };
+            }
+            mediaUrl = parsedUrl.href;
+        } catch (error) {
+            return { ok: false, message: 'Некорректная ссылка на видео.' };
+        }
+
+        if (!externalPlayerPath || !path.isAbsolute(externalPlayerPath)) {
+            return { ok: false, message: 'Сначала выберите внешний плеер в настройках.' };
+        }
+
+        try {
+            if (!fs.existsSync(externalPlayerPath) || !fs.statSync(externalPlayerPath).isFile()) {
+                externalPlayerPath = null;
+                return { ok: false, message: 'Выбранный плеер не найден. Выберите его заново в настройках.' };
+            }
+
+            if (externalPlayerProcess && !externalPlayerProcess.killed) {
+                externalPlayerProcess.kill();
+            }
+
+            const args = getExternalPlayerArgs(externalPlayerPath, mediaUrl);
+            const child = require('node:child_process').spawn(externalPlayerPath, args, {
+                shell: false,
+                windowsHide: false,
+                stdio: 'ignore'
+            });
+
+            externalPlayerProcess = child;
+
+            child.once('error', (error) => {
+                console.error('[Desktop] Ошибка запуска внешнего плеера:', error);
+                if (externalPlayerProcess === child) externalPlayerProcess = null;
+            });
+
+            child.once('close', () => {
+                if (externalPlayerProcess === child) externalPlayerProcess = null;
+            });
+
+            return await new Promise((resolve) => {
+                child.once('spawn', () => resolve({ ok: true }));
+                child.once('error', () => resolve({ ok: false, message: 'Не удалось запустить выбранный плеер.' }));
+            });
+        } catch (error) {
+            console.error('[Desktop] Не удалось запустить внешний плеер:', error);
+            return { ok: false, message: 'Не удалось запустить выбранный плеер.' };
+        }
+    });
+}
 
 const appEntry = path.resolve(__dirname, '../../build/web/index.html');
 const iconPath = path.resolve(__dirname, '../assets/icon.ico');
@@ -154,6 +292,8 @@ function watchDevelopmentBuild() {
 }
 
 app.whenReady().then(() => {
+    registerExternalPlayerHandlers();
+
     if (process.platform === 'win32') {
         ipcMain.handle('lampa-desktop:window-control', (event, action) => {
             const window = BrowserWindow.fromWebContents(event.sender);
