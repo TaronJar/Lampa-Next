@@ -7,22 +7,28 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Release tag to build (for example v1.0.0)
+        description: Existing release tag to build (for example v1.0.3)
         required: true
         default: v1.0.3
 
 permissions:
   contents: write
 
+concurrency:
+  group: windows-release-${{ inputs.release_tag || github.ref_name }}
+  cancel-in-progress: false
+
 jobs:
   release:
-    name: Build Windows installer
+    name: Build and publish Windows installer
     runs-on: windows-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
           fetch-depth: 0
 
       - name: Set up Node.js
@@ -34,13 +40,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Validate version and extract release notes
+      - name: Validate release and prepare notes
         shell: pwsh
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           $tag = $env:RELEASE_TAG
-          if ($tag -notmatch '^v(?<version>\d+\.\d+\.\d+)$') {
+          if ($tag -notmatch '^v(?<version>\\d+\\.\\d+\\.\\d+)$') {
             throw "Invalid release tag: $tag. Expected vX.Y.Z."
           }
 
@@ -50,86 +57,156 @@ jobs:
             throw "Tag version ($version) does not match package.json ($($package.version))."
           }
 
+          $tagRef = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            throw "Git tag $tag does not exist in the repository. Create and push the tag first."
+          }
+
           $changelog = Get-Content CHANGELOG.md -Raw
-          $pattern = "(?ms)^## \[$([regex]::Escape($version))\].*?(?=^## \[|\z)"
+          $pattern = "(?ms)^## \\$([regex]::Escape($version))\\].*?(?=^## \\[|\\z)"
           $section = [regex]::Match($changelog, $pattern)
           if (-not $section.Success) {
             throw "CHANGELOG.md has no section for version $version."
           }
 
-          $notes = $section.Value -replace '^## \[[^\]]+\].*\r?\n', ''
+          $notes = $section.Value -replace '^## \\[[^\\]]+\\].*\\r?\\n', ''
           if ([string]::IsNullOrWhiteSpace($notes)) {
             throw "CHANGELOG.md section for version $version is empty."
           }
 
           $encoding = [System.Text.UTF8Encoding]::new($false)
-          [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE\release-notes.md", $notes.Trim(), $encoding)
+          [System.IO.File]::WriteAllText("$env:GITHUB_WORKSPACE\\release-notes.md", $notes.Trim(), $encoding)
 
-      - name: Ensure release tag exists
+      - name: Build installer
+        run: npm run desktop:build && npx electron-builder --win nsis --publish never
+        env:
+          EP_GH_IGNORE_TIME: 'true'
+
+      - name: Validate installer files
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          $version = $env:RELEASE_TAG -replace '^v', ''
+          $assets = @(
+            "release\\Lampa-Next-Setup-$version.exe",
+            "release\\Lampa-Next-Setup-$version.exe.blockmap",
+            "release\\latest.yml"
+          )
+
+          foreach ($asset in $assets) {
+            if (-not (Test-Path -LiteralPath $asset -PathType Leaf)) {
+              throw "Build artifact is missing: $asset"
+            }
+            if ((Get-Item -LiteralPath $asset).Length -le 0) {
+              throw "Build artifact is empty: $asset"
+            }
+            Write-Host "Validated artifact: $asset"
+          }
+
+      - name: Create or reuse draft release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           $tag = $env:RELEASE_TAG
-          $ref = "refs/tags/$tag"
-          $existing = gh api "repos/$env:GITHUB_REPOSITORY/git/ref/tags/$tag" 2>&1
-          $lookupExitCode = $LASTEXITCODE
+          $title = "Lampa Next $tag"
 
-          if ($lookupExitCode -eq 0) {
-            Write-Host "Release tag $tag already exists."
+          $releaseOutput = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" 2>&1
+          $releaseExitCode = $LASTEXITCODE
+
+          if ($releaseExitCode -eq 0) {
+            $release = ($releaseOutput -join "`n") | ConvertFrom-Json
+            if (-not $release.draft) {
+              throw "Release $tag is already published. Refusing to overwrite a public release."
+            }
+            Write-Host "Reusing existing draft release $tag."
           }
-          else {
-            Write-Host "Creating release tag $tag at $env:GITHUB_SHA."
-            gh api --method POST "repos/$env:GITHUB_REPOSITORY/git/refs" -f ref="$ref" -f sha="$env:GITHUB_SHA"
+          elseif (($releaseOutput -join "`n") -match '(?i)(HTTP 404|Not Found|404)') {
+            Write-Host "Creating draft release $tag."
+            gh release create "$tag" --draft --title "$title" --notes-file release-notes.md --verify-tag
             if ($LASTEXITCODE -ne 0) {
-              throw "Failed to create release tag $tag."
+              throw "Failed to create draft release $tag."
             }
           }
+          else {
+            throw "Unable to inspect release $tag. gh exit code: $releaseExitCode. $($releaseOutput -join ' ')"
+          }
 
-      - name: Remove existing release assets before republishing
+          gh release edit "$tag" --title "$title" --notes-file release-notes.md
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to update draft release metadata for $tag."
+          }
+
+      - name: Upload installer files
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           $version = $env:RELEASE_TAG -replace '^v', ''
-          $assetNames = @(
+          $assets = @(
+            "release\\Lampa-Next-Setup-$version.exe",
+            "release\\Lampa-Next-Setup-$version.exe.blockmap",
+            "release\\latest.yml"
+          )
+
+          gh release upload "$env:RELEASE_TAG" @assets --clobber
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to upload installer assets to release $env:RELEASE_TAG."
+          }
+
+      - name: Verify release assets and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $version = $tag -replace '^v', ''
+          $expectedAssets = @(
             "Lampa-Next-Setup-$version.exe",
             "Lampa-Next-Setup-$version.exe.blockmap",
             "latest.yml"
           )
 
-          $releaseOutput = gh release view "$env:RELEASE_TAG" --json assets --jq '.assets[].name' 2>&1
-          $releaseExitCode = $LASTEXITCODE
-
-          if ($releaseExitCode -eq 0) {
-            $existingNames = @($releaseOutput)
-            foreach ($assetName in $assetNames) {
-              if ($existingNames -contains $assetName) {
-                gh release delete-asset "$env:RELEASE_TAG" $assetName --yes
-                if ($LASTEXITCODE -ne 0) {
-                  throw "Failed to remove existing asset $assetName."
-                }
-                Write-Host "Removed existing release asset: $assetName"
-              }
-            }
-          }
-          elseif (($releaseOutput -join "`n") -match '(?i)(release.*not found|not found|404)') {
-            Write-Host "Release $env:RELEASE_TAG does not exist yet. Asset cleanup is not needed."
-          }
-          else {
-            throw "Unable to inspect release $env:RELEASE_TAG. gh exit code: $releaseExitCode. $($releaseOutput -join ' ')"
+          $releaseOutput = gh release view "$tag" --json assets,isDraft,tagName 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            throw "Unable to inspect release $tag before publishing. $($releaseOutput -join ' ')"
           }
 
-      - name: Build installer and update metadata
-        run: npm run desktop:build && npx electron-builder --win nsis --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          EP_GH_IGNORE_TIME: 'true'
+          $release = ($releaseOutput -join "`n") | ConvertFrom-Json
+          if (-not $release.isDraft) {
+            throw "Release $tag is not a draft. Refusing to change its publication state."
+          }
 
-      - name: Publish release notes
-        run: gh release edit "$env:RELEASE_TAG" --title "Lampa Next $env:RELEASE_TAG" --notes-file release-notes.md
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          $actualAssets = @($release.assets | ForEach-Object { $_.name })
+          $missingAssets = @($expectedAssets | Where-Object { $_ -notin $actualAssets })
+          if ($missingAssets.Count -gt 0) {
+            throw "Release $tag is missing required assets: $($missingAssets -join ', ')"
+          }
+
+          Write-Host "All required assets are present. Publishing $tag."
+          gh release edit "$tag" --draft=false --title "Lampa Next $tag" --notes-file release-notes.md
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to publish release $tag."
+          }
+
+          $publishedOutput = gh release view "$tag" --json assets,isDraft,tagName 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            throw "Unable to verify published release $tag."
+          }
+
+          $published = ($publishedOutput -join "`n") | ConvertFrom-Json
+          if ($published.isDraft) {
+            throw "Release $tag is still marked as draft after publishing."
+          }
+
+          $publishedAssets = @($published.assets | ForEach-Object { $_.name })
+          $missingAfterPublish = @($expectedAssets | Where-Object { $_ -notin $publishedAssets })
+          if ($missingAfterPublish.Count -gt 0) {
+            throw "Published release $tag is missing assets: $($missingAfterPublish -join ', ')"
+          }
+
+          Write-Host "Release $tag published and verified successfully."
