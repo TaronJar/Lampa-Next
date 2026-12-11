@@ -289,6 +289,11 @@ function Component(name, component_params = {}){
                 }
             }
             else if (result && typeof result.installed === 'boolean') {
+                // Синхронизируем адрес и режим GST после запуска или остановки.
+                if (typeof result.running === 'boolean') {
+                    syncTorrServerConnection(result.running, result.port)
+                }
+
                 // Частичные ответы (например, переключение автозапуска) не должны
                 // стирать данные последней проверки обновлений.
                 updateTorrServerManager({ ...managerStatus, ...result }, message)
