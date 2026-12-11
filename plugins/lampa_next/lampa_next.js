@@ -18,7 +18,7 @@ function initCardPreview(){
             display: flex;
             flex-direction: row;
             align-items: flex-start;
-            width: 310px;
+            width: 350px;
             height: 190px;
             min-height: 190px;
             max-height: 190px;
@@ -42,9 +42,9 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__poster {
             display: block;
-            flex: 0 0 84px;
-            width: 84px;
-            height: 126px;
+            flex: 0 0 70px;
+            width: 70px;
+            height: 105px;
             object-fit: cover;
             border-radius: 9px;
             background: rgba(255,255,255,.08);
@@ -96,14 +96,13 @@ function initCardPreview(){
         .lampa-next-card-preview__description-track {
             display: block;
             white-space: normal;
-            will-change: transform;
         }
         .lampa-next-card-preview__description-track.is-scrolling {
             animation: lampa-next-preview-scroll var(--scroll-duration) linear infinite;
         }
         @keyframes lampa-next-preview-scroll {
-            from { transform: translateY(0); }
-            to { transform: translateY(calc(-1 * var(--scroll-distance))); }
+            from { margin-top: 0; }
+            to { margin-top: calc(-1 * var(--scroll-distance)); }
         }
         @media (prefers-reduced-motion: reduce) {
             .lampa-next-card-preview { transition: none; }
@@ -142,7 +141,7 @@ function initCardPreview(){
         if(!posterElement || !posterElement.isConnected) return
 
         const rect = posterElement.getBoundingClientRect()
-        const width = preview.offsetWidth || 310
+        const width = preview.offsetWidth || 350
         const height = preview.offsetHeight || 190
 
         // Привязываем предпросмотр к обложке, не учитывая заголовок и подписи карточки.
@@ -193,7 +192,7 @@ function initCardPreview(){
                 const overflow = descriptionTrack.scrollHeight - description.clientHeight
                 if(overflow > 2){
                     descriptionTrack.style.setProperty('--scroll-distance', overflow + 'px')
-                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(5, overflow / 18) + 's')
+                    descriptionTrack.style.setProperty('--scroll-duration', Math.max(8, overflow / 9) + 's')
                     descriptionTrack.classList.add('is-scrolling')
                 }
             })
