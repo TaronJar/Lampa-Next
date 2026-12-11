@@ -327,7 +327,7 @@ export default {
     settings_server_gst_logs_descr: 'Посмотреть журнал работы и найти причину ошибки.',
     settings_server_gst_uninstall: 'Удалить TorrServer GST',
     settings_server_gst_uninstall_descr: 'Удалить исполняемый файл. Настройки и данные сервера сохранятся.',
-    settings_server_gst_more_descr: 'Дополнительные действия и диагностика.
+    settings_server_gst_more_descr: 'Дополнительные действия и диагностика.',
     
     settings_server_gts_descr: 'Автоматически преобразовывать видео в совместимый формат при необходимости.',
 	settings_server_tracktimecode: 'Включить TrackTimecode',
