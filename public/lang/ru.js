@@ -121,6 +121,12 @@ export default {
     settings_main_plugins: 'Расширения',
     settings_main_rest: 'Остальное',
 
+    settings_lampa_next_interface_descr: 'История изменений внешнего вида и элементов управления.',
+    settings_lampa_next_interface_title: 'Изменения интерфейса',
+    settings_lampa_next_interface_101: 'Версия 1.0.1',
+    settings_lampa_next_interface_101_descr: 'Добавлен отдельный раздел «Интерфейс» для просмотра истории изменений внешнего вида Lampa Next.',
+
+
     settings_rest_start: 'Стартовая страница',
     settings_rest_start_descr: 'С какой страницы начинать при запуске',
     settings_rest_source: 'Источник',
