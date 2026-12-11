@@ -1472,6 +1472,7 @@ export default {
     settings_server_gst_state_managed: 'Running under Lampa Next manager',
     settings_server_gst_state_external: 'External TorrServer GST detected',
     settings_server_gst_state_ordinary: 'Regular TorrServer detected (no GST)',
+    settings_server_gst_state_conflict: 'Port 8090 is occupied by another application',
     settings_server_gst_version: 'Version',
     settings_server_gst_update_available: 'Update available',
     settings_server_gst_latest: 'Latest version',
