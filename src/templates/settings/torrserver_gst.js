@@ -29,7 +29,7 @@ let html = `<div>
         <div class="settings-param__name">#{settings_server_gst_autostart}</div>
         <div class="settings-param__descr">#{settings_server_gst_autostart_descr}</div>
     </div>
-    <div class="settings-param selector settings-param--button hide" data-type="button" data-name="torrserver_gst_advanced" data-static="true">
+    <div class="settings-param selector settings-param--button" data-type="button" data-name="torrserver_gst_advanced" data-static="true">
         <div class="settings-param__name">#{settings_server_gst_more}</div>
         <div class="settings-param__descr">#{settings_server_gst_more_descr}</div>
     </div>
