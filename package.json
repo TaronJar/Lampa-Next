@@ -87,7 +87,6 @@
       "allowToChangeInstallationDirectory": true,
       "uninstallDisplayName": "Lampa Next",
       "shortcutName": "Lampa Next",
-      "include": "build/installer.nsh"
     },
     "copyright": "Copyright © 2026 TaronJar",
     "artifactName": "Lampa-Next-Setup-${version}.${ext}",
