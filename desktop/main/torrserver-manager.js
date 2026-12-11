@@ -1,0 +1,462 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const https = require('node:https');
+const http = require('node:http');
+const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
+
+const RELEASE_API = 'https://api.github.com/repos/YouROK/TorrServer/releases/latest';
+const ASSET_NAME = 'TorrServer-gst-windows-amd64.exe';
+const HOST = '127.0.0.1';
+const PORT = 8090;
+const HEALTH_URL = \`http://\${HOST}:\${PORT}/gst/echo\`;
+const ALLOWED_DOWNLOAD_HOSTS = new Set([
+    'github.com',
+    'release-assets.githubusercontent.com',
+    'objects.githubusercontent.com'
+]);
+
+function createTorrServerManager(userDataPath, shell) {
+    const rootPath = path.join(userDataPath, 'TorrServer');
+    const configPath = path.join(rootPath, 'config');
+    const dataPath = path.join(rootPath, 'data');
+    const executablePath = path.join(rootPath, ASSET_NAME);
+    const logPath = path.join(rootPath, 'torrserver.log');
+    const statePath = path.join(rootPath, 'manager.json');
+
+    let serverProcess = null;
+    let latestReleaseCache = null;
+    let latestReleaseCheckedAt = 0;
+    let operation = Promise.resolve();
+
+    function ensureDirectories() {
+        fs.mkdirSync(configPath, { recursive: true });
+        fs.mkdirSync(dataPath, { recursive: true });
+    }
+
+    function readState() {
+        try {
+            const state = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+            return {
+                autoStart: state.autoStart === true,
+                version: typeof state.version === 'string' ? state.version : '',
+                digest: typeof state.digest === 'string' ? state.digest : ''
+            };
+        } catch (_) {
+            return { autoStart: false, version: '', digest: '' };
+        }
+    }
+
+    function writeState(state) {
+        ensureDirectories();
+        const tempPath = statePath + '.tmp';
+        fs.writeFileSync(tempPath, JSON.stringify(state, null, 2), 'utf8');
+        fs.renameSync(tempPath, statePath);
+    }
+
+    function serialize(task) {
+        const next = operation.then(task, task);
+        operation = next.catch(() => {});
+        return next;
+    }
+
+    function requestJson(url, redirects = 0) {
+        return new Promise((resolve, reject) => {
+            if (redirects > 5) return reject(new Error('Слишком много перенаправлений GitHub.'));
+            const parsed = new URL(url);
+            if (parsed.protocol !== 'https:' || parsed.hostname !== 'api.github.com') {
+                return reject(new Error('Недопустимый адрес API TorrServer.'));
+            }
+
+            const request = https.get(parsed, {
+                headers: {
+                    'User-Agent': 'Lampa-Next-Desktop',
+                    'Accept': 'application/vnd.github+json',
+                    'X-GitHub-Api-Version': '2022-11-28'
+                },
+                timeout: 20000
+            }, (response) => {
+                if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+                    const location = response.headers.location;
+                    response.resume();
+                    if (!location) return reject(new Error('GitHub вернул пустое перенаправление.'));
+                    return resolve(requestJson(new URL(location, parsed).href, redirects + 1));
+                }
+
+                if (response.statusCode !== 200) {
+                    response.resume();
+                    return reject(new Error(\`GitHub API вернул HTTP \${response.statusCode}.\`));
+                }
+
+                let body = '';
+                response.setEncoding('utf8');
+                response.on('data', chunk => {
+                    body += chunk;
+                    if (body.length > 2 * 1024 * 1024) request.destroy(new Error('Ответ GitHub слишком большой.'));
+                });
+                response.on('end', () => {
+                    try {
+                        resolve(JSON.parse(body));
+                    } catch (_) {
+                        reject(new Error('Не удалось прочитать метаданные релиза TorrServer.'));
+                    }
+                });
+            });
+
+            request.on('timeout', () => request.destroy(new Error('Истекло время ожидания GitHub API.')));
+            request.on('error', reject);
+        });
+    }
+
+    async function getLatestRelease(force = false) {
+        if (!force && latestReleaseCache && Date.now() - latestReleaseCheckedAt < 10 * 60 * 1000) {
+            return latestReleaseCache;
+        }
+
+        const release = await requestJson(RELEASE_API);
+        const asset = Array.isArray(release.assets)
+            ? release.assets.find(item => item.name === ASSET_NAME)
+            : null;
+
+        if (!release.tag_name || !asset || !asset.browser_download_url) {
+            throw new Error('В последнем релизе не найден Windows GST-бинарник.');
+        }
+
+        const digest = typeof asset.digest === 'string' ? asset.digest.toLowerCase() : '';
+        if (!/^sha256:[a-f0-9]{64}$/.test(digest)) {
+            throw new Error('GitHub не предоставил корректный SHA-256 для файла TorrServer GST.');
+        }
+
+        const url = new URL(asset.browser_download_url);
+        if (url.protocol !== 'https:' || url.hostname !== 'github.com') {
+            throw new Error('Недопустимый адрес загрузки TorrServer GST.');
+        }
+
+        latestReleaseCache = {
+            version: release.tag_name,
+            digest: digest.slice(7),
+            url: url.href,
+            size: Number(asset.size) || 0
+        };
+        latestReleaseCheckedAt = Date.now();
+        return latestReleaseCache;
+    }
+
+    function downloadAndVerify(release, destination) {
+        return new Promise((resolve, reject) => {
+            const tempPath = destination + '.download';
+            const hash = crypto.createHash('sha256');
+            let received = 0;
+            let settled = false;
+
+            const fail = (error) => {
+                if (settled) return;
+                settled = true;
+                try { fs.rmSync(tempPath, { force: true }); } catch (_) {}
+                reject(error);
+            };
+
+            function download(url, redirects = 0) {
+                if (redirects > 8) return fail(new Error('Слишком много перенаправлений при загрузке.'));
+                const parsed = new URL(url);
+                if (parsed.protocol !== 'https:' || !ALLOWED_DOWNLOAD_HOSTS.has(parsed.hostname)) {
+                    return fail(new Error('Загрузка с этого домена запрещена.'));
+                }
+
+                const request = https.get(parsed, {
+                    headers: { 'User-Agent': 'Lampa-Next-Desktop' },
+                    timeout: 60000
+                }, (response) => {
+                    if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+                        const location = response.headers.location;
+                        response.resume();
+                        if (!location) return fail(new Error('Сервер загрузки вернул пустое перенаправление.'));
+                        return download(new URL(location, parsed).href, redirects + 1);
+                    }
+
+                    if (response.statusCode !== 200) {
+                        response.resume();
+                        return fail(new Error(\`Загрузка TorrServer GST завершилась с HTTP \${response.statusCode}.\`));
+                    }
+
+                    const output = fs.createWriteStream(tempPath, { flags: 'w' });
+                    response.on('data', chunk => {
+                        received += chunk.length;
+                        hash.update(chunk);
+                    });
+                    response.on('error', fail);
+                    output.on('error', fail);
+                    output.on('finish', () => {
+                        if (settled) return;
+                        const actualDigest = hash.digest('hex');
+                        if (actualDigest !== release.digest) {
+                            return fail(new Error('SHA-256 загруженного файла не совпадает с официальным digest. Установка отменена.'));
+                        }
+                        if (release.size && received !== release.size) {
+                            return fail(new Error('Размер загруженного файла не совпадает с метаданными релиза.'));
+                        }
+                        settled = true;
+                        resolve(tempPath);
+                    });
+                    response.pipe(output);
+                });
+
+                request.on('timeout', () => request.destroy(new Error('Истекло время загрузки TorrServer GST.')));
+                request.on('error', fail);
+            }
+
+            download(release.url);
+        });
+    }
+
+    function checkHealth(timeout = 1200) {
+        return new Promise(resolve => {
+            const request = http.get(HEALTH_URL, response => {
+                response.resume();
+                resolve(response.statusCode >= 200 && response.statusCode < 300);
+            });
+            request.setTimeout(timeout, () => request.destroy());
+            request.on('error', () => resolve(false));
+        });
+    }
+
+    function waitForHealth(timeout = 20000) {
+        return new Promise(resolve => {
+            const startedAt = Date.now();
+            const check = async () => {
+                if (await checkHealth(1000)) return resolve(true);
+                if (Date.now() - startedAt >= timeout) return resolve(false);
+                setTimeout(check, 500);
+            };
+            check();
+        });
+    }
+
+    function appendLog(message) {
+        ensureDirectories();
+        fs.appendFileSync(logPath, \`[\${new Date().toISOString()}] \${message}\n\`, 'utf8');
+    }
+
+    async function startInternal() {
+        if (process.platform !== 'win32') throw new Error('TorrServer GST-менеджер доступен только в Windows.');
+        if (!fs.existsSync(executablePath)) throw new Error('TorrServer GST ещё не установлен.');
+        if (await checkHealth()) return { ok: true, alreadyRunning: true };
+
+        if (serverProcess && serverProcess.exitCode === null) {
+            const healthy = await waitForHealth(5000);
+            if (healthy) return { ok: true, alreadyRunning: true };
+            throw new Error('Процесс TorrServer запущен, но GST API не отвечает.');
+        }
+
+        ensureDirectories();
+        const output = fs.createWriteStream(logPath, { flags: 'a' });
+        const child = spawn(executablePath, [
+            '--port', String(PORT),
+            '--ip', HOST,
+            '--path', configPath,
+            '--logpath', logPath
+        ], {
+            cwd: rootPath,
+            shell: false,
+            windowsHide: true,
+            stdio: ['ignore', output, output]
+        });
+
+        serverProcess = child;
+        child.once('error', error => {
+            appendLog('Ошибка запуска процесса: ' + error.message);
+            if (serverProcess === child) serverProcess = null;
+            output.end();
+        });
+        child.once('exit', (code, signal) => {
+            appendLog(\`Процесс завершён: code=\${code}, signal=\${signal || 'none'}\`);
+            if (serverProcess === child) serverProcess = null;
+            output.end();
+        });
+
+        if (!await waitForHealth(25000)) {
+            if (serverProcess === child && child.exitCode === null) child.kill();
+            throw new Error('TorrServer GST не ответил на проверку /gst/echo. Проверьте порт 8090 и журнал.');
+        }
+
+        return { ok: true };
+    }
+
+    async function stopInternal() {
+        const child = serverProcess;
+        if (!child || child.exitCode !== null) {
+            serverProcess = null;
+            return { ok: true, alreadyStopped: true };
+        }
+
+        child.kill();
+        const stopped = await new Promise(resolve => {
+            const timer = setTimeout(() => resolve(false), 5000);
+            child.once('exit', () => {
+                clearTimeout(timer);
+                resolve(true);
+            });
+        });
+
+        if (!stopped && child.exitCode === null) child.kill();
+        if (serverProcess === child) serverProcess = null;
+        return { ok: true };
+    }
+
+    async function status() {
+        const state = readState();
+        const installed = fs.existsSync(executablePath);
+        let latestVersion = '';
+        let updateAvailable = false;
+        let updateError = '';
+
+        try {
+            const latest = await getLatestRelease();
+            latestVersion = latest.version;
+            updateAvailable = installed && state.version !== latest.version;
+        } catch (error) {
+            updateError = error.message;
+        }
+
+        const gstAvailable = await checkHealth();
+        return {
+            installed,
+            running: gstAvailable,
+            gstAvailable,
+            managedProcess: Boolean(serverProcess && serverProcess.exitCode === null),
+            version: state.version || '',
+            latestVersion,
+            updateAvailable,
+            autoStart: state.autoStart,
+            port: PORT,
+            directory: rootPath,
+            logPath,
+            updateError
+        };
+    }
+
+    async function install() {
+        return serialize(async () => {
+            const release = await getLatestRelease(true);
+            await stopInternal();
+            ensureDirectories();
+
+            const tempPath = await downloadAndVerify(release, executablePath);
+            const backupPath = executablePath + '.previous';
+            try {
+                if (fs.existsSync(executablePath)) {
+                    fs.rmSync(backupPath, { force: true });
+                    fs.renameSync(executablePath, backupPath);
+                }
+                fs.renameSync(tempPath, executablePath);
+                writeState({
+                    ...readState(),
+                    version: release.version,
+                    digest: release.digest
+                });
+                fs.rmSync(backupPath, { force: true });
+            } catch (error) {
+                fs.rmSync(executablePath, { force: true });
+                if (fs.existsSync(backupPath)) fs.renameSync(backupPath, executablePath);
+                throw error;
+            } finally {
+                fs.rmSync(tempPath, { force: true });
+            }
+
+            await startInternal();
+            writeState({ ...readState(), autoStart: true });
+            return status();
+        });
+    }
+
+    function start() {
+        return serialize(async () => {
+            await startInternal();
+            return status();
+        });
+    }
+
+    function stop() {
+        return serialize(async () => {
+            await stopInternal();
+            return status();
+        });
+    }
+
+    function restart() {
+        return serialize(async () => {
+            await stopInternal();
+            await startInternal();
+            return status();
+        });
+    }
+
+    function toggleAutoStart(enabled) {
+        const state = readState();
+        writeState({ ...state, autoStart: enabled === true });
+        return status();
+    }
+
+    async function openFolder() {
+        ensureDirectories();
+        const error = await shell.openPath(rootPath);
+        if (error) throw new Error(error);
+        return { ok: true };
+    }
+
+    async function openLogs() {
+        ensureDirectories();
+        if (!fs.existsSync(logPath)) fs.writeFileSync(logPath, '', 'utf8');
+        const error = await shell.openPath(logPath);
+        if (error) throw new Error(error);
+        return { ok: true };
+    }
+
+    async function uninstall() {
+        return serialize(async () => {
+            await stopInternal();
+            fs.rmSync(executablePath, { force: true });
+            fs.rmSync(executablePath + '.download', { force: true });
+            const state = readState();
+            writeState({ ...state, version: '', digest: '', autoStart: false });
+            return status();
+        });
+    }
+
+    function shutdown() {
+        if (serverProcess && serverProcess.exitCode === null) {
+            serverProcess.kill();
+            serverProcess = null;
+        }
+    }
+
+    async function startOnLaunch() {
+        const state = readState();
+        if (state.autoStart && fs.existsSync(executablePath)) {
+            try {
+                await start();
+            } catch (error) {
+                appendLog('Автозапуск не удался: ' + error.message);
+                console.error('[TorrServer GST] Автозапуск не удался:', error);
+            }
+        }
+    }
+
+    return {
+        status,
+        install,
+        start,
+        stop,
+        restart,
+        toggleAutoStart,
+        openFolder,
+        openLogs,
+        uninstall,
+        shutdown,
+        startOnLaunch
+    };
+}
+
+module.exports = createTorrServerManager;
