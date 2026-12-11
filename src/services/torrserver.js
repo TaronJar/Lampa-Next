@@ -17,7 +17,7 @@ let torrent_net = new Request()
 function init(){
     // Переносим ранее выбранный дополнительный адрес в основное поле.
     // Старые значения оставляем в Storage, но больше не используем переключатель ссылок.
-    if(Storage.field('torrserver_use_link') == 'two' && Storage.get('torrserver_url_two')){
+    if(Storage.get('torrserver_url_two') && (Storage.field('torrserver_use_link') == 'two' || !Storage.get('torrserver_url'))){
         Storage.set('torrserver_url', Storage.get('torrserver_url_two'))
         Storage.set('torrserver_use_link', 'one')
     }
