@@ -111,8 +111,8 @@ function create(name, params = {}){
 
     let component_params = { ...params }
 
-    if(params.returnTo) component_params.onBack = ()=>create(params.returnTo)
-    component_params.onNavigate = (next)=>create(next, { returnTo: name })
+    if(params.returnTo) component_params.onBack = ()=>create(params.returnTo, { focus_name: params.returnFocusName })
+    component_params.onNavigate = (next, returnFocusName)=>create(next, { returnTo: name, returnFocusName })
 
     let comp = new Component(name, component_params)
     current_component = comp
