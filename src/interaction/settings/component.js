@@ -204,7 +204,10 @@ function Component(name, component_params = {}){
 
             if (status.installed && window.lampaDesktop.torrServerCheckUpdates) {
                 const updates = await window.lampaDesktop.torrServerCheckUpdates()
-                updateTorrServerManager({ ...status, ...updates }, message)
+                // Проверка обновлений асинхронная: за это время пользователь
+                // мог установить/остановить сервер. Не перезаписываем свежий
+                // статус старым snapshot, полученным до проверки обновлений.
+                updateTorrServerManager({ ...managerStatus, ...updates }, message)
             }
         }
         catch (error) {
