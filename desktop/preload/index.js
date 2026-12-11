@@ -10,7 +10,7 @@ const desktopApi = {
     platform: process.platform,
     arch: process.arch,
     selectExternalPlayer: () => ipcRenderer.invoke('lampa-desktop:select-external-player'),
-    playExternal: (url) => ipcRenderer.invoke('lampa-desktop:play-external', url),
+    playExternal: (url, fileName) => ipcRenderer.invoke('lampa-desktop:play-external', url, fileName),
     torrServerStatus: () => ipcRenderer.invoke('lampa-desktop:torrserver-status'),
     torrServerInstallProgress: () => ipcRenderer.invoke('lampa-desktop:torrserver-install-progress-state'),
     torrServerCheckUpdates: () => ipcRenderer.invoke('lampa-desktop:torrserver-check-updates'),
