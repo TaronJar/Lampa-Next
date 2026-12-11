@@ -110,6 +110,11 @@ function Component(name, component_params = {}){
         try {
             const status = await window.lampaDesktop.torrServerStatus()
             updateTorrServerManager(status, message)
+
+            if (window.lampaDesktop.torrServerCheckUpdates) {
+                const updates = await window.lampaDesktop.torrServerCheckUpdates()
+                updateTorrServerManager({ ...status, ...updates }, message)
+            }
         }
         catch (error) {
             updateTorrServerManager(managerStatus, error.message || 'Не удалось получить состояние менеджера.')
