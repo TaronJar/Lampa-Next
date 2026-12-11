@@ -92,7 +92,7 @@ function initCardPreview(){
         }
         .lampa-next-card-preview__meta {
             margin-bottom: 5px;
-            color: rgba(190, 220, 255, .9);
+            color: #fff;
             font-size: 11px;
             line-height: 1.35;
             font-weight: 600;
@@ -110,7 +110,7 @@ function initCardPreview(){
             width: 100%;
             height: 45.675px;
             margin-top: 3px;
-            color: rgba(255,255,255,.78);
+            color: #fff;
             font-size: 11px;
             line-height: 1.42;
             font-weight: 450;
