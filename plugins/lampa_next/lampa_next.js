@@ -383,14 +383,19 @@ function initCardPreview(){
         if(activeCard && (event.key === 'Enter' || event.key === ' ')) hide()
     }, true)
 
-    document.querySelectorAll('.selector').forEach(bindSelector)\n    document.querySelectorAll('.card').forEach(bindCard)
+    document.querySelectorAll('.selector').forEach(bindSelector)
+    document.querySelectorAll('.card').forEach(bindCard)
 
     const observer = new MutationObserver(mutations=>{
         mutations.forEach(mutation=>{
             mutation.addedNodes.forEach(node=>{
                 if(node.nodeType !== 1) return
                 if(node.matches && node.matches('.selector')) bindSelector(node)
-                if(node.querySelectorAll) node.querySelectorAll('.selector').forEach(bindSelector)
+                if(node.matches && node.matches('.card')) bindCard(node)
+                if(node.querySelectorAll){
+                    node.querySelectorAll('.selector').forEach(bindSelector)
+                    node.querySelectorAll('.card').forEach(bindCard)
+                }
             })
         })
     })
