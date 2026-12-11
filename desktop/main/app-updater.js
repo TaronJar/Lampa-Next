@@ -42,6 +42,8 @@ module.exports = function initializeAppUpdater({ app, dialog, getWindow }) {
             await autoUpdater.downloadUpdate();
         } catch (error) {
             downloadInProgress = false;
+            const window = getWindow();
+            if (window && !window.isDestroyed()) window.setProgressBar(-1);
             if (!downloadErrorShown) {
                 downloadErrorShown = true;
                 console.error('[Updater] Не удалось скачать обновление:', error);
@@ -69,12 +71,14 @@ module.exports = function initializeAppUpdater({ app, dialog, getWindow }) {
         const window = getWindow();
         if (window && !window.isDestroyed()) window.setProgressBar(-1);
 
+        autoUpdater.autoInstallOnAppQuit = true;
+
         const version = info?.version || 'новая версия';
         const result = await showMessage({
             type: 'info',
             title: 'Обновление загружено',
             message: 'Lampa Next ' + version + ' готова к установке.',
-            detail: 'Для завершения установки приложение необходимо перезапустить.',
+            detail: 'Если выбрать «Позже», обновление установится автоматически при следующем закрытии приложения.',
             buttons: ['Перезапустить сейчас', 'Позже'],
             defaultId: 0,
             cancelId: 1
