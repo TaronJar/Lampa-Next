@@ -6,24 +6,12 @@ let html = `<div>
     </div>
 
     <div data-parent="internal_torrclient">
-        <div class="settings-param selector" data-type="select" data-name="torrserver_use_link">
-            <div class="settings-param__name">#{settings_server_link}</div>
-            <div class="settings-param__value"></div>
-        </div>
-
         <div class="settings-param-title"><span>#{settings_server_links}</span></div>
 
         <div class="settings-param selector" data-type="input" data-name="torrserver_url" placeholder="#{settings_server_placeholder}">
             <div class="settings-param__name">#{settings_server_link_one}</div>
             <div class="settings-param__value"></div>
             <div class="settings-param__descr">#{settings_server_link_one_descr}</div>
-            <div class="settings-param__status"></div>
-        </div>
-
-        <div class="settings-param selector" data-type="input" data-name="torrserver_url_two" placeholder="#{settings_server_placeholder}">
-            <div class="settings-param__name">#{settings_server_link_two}</div>
-            <div class="settings-param__value"></div>
-            <div class="settings-param__descr">#{settings_server_link_two_descr}</div>
             <div class="settings-param__status"></div>
         </div>
     
