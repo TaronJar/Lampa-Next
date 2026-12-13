@@ -272,11 +272,15 @@ if(window.lampa_settings.iptv){
     window.lampa_settings.torrents_use  = false
 }
 
-function showDesktopUpdateNotification(version){
+function showDesktopUpdateNotification(version, downloaded = false){
     if(!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version || '')) return
 
     if(window.Lampa && window.Lampa.Noty){
-        window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.', {
+        const message = downloaded
+            ? 'Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.'
+            : 'Доступно обновление<br>Lampa Next ' + version + '. Откройте раздел «Обновления», чтобы скачать его.'
+
+        window.Lampa.Noty.show(message, {
             style: 'glass',
             time: 6500
         })
@@ -384,10 +388,16 @@ function initClass(){
         Timer
     }
 
-    if(window.lampaDesktopPendingUpdate){
-        const version = window.lampaDesktopPendingUpdate
-        delete window.lampaDesktopPendingUpdate
+    if(window.lampaDesktopPendingAvailableUpdate){
+        const version = window.lampaDesktopPendingAvailableUpdate
+        delete window.lampaDesktopPendingAvailableUpdate
         showDesktopUpdateNotification(version)
+    }
+
+    if(window.lampaDesktopPendingDownloadedUpdate){
+        const version = window.lampaDesktopPendingDownloadedUpdate
+        delete window.lampaDesktopPendingDownloadedUpdate
+        showDesktopUpdateNotification(version, true)
     }
 }
 
