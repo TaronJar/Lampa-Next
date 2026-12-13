@@ -81,7 +81,7 @@ if (process.platform === 'win32') {
 
     function showUpdateToast(info) {
         const version = info && typeof info.version === 'string' ? info.version : '';
-        if (!/^\\d+(?:\\.\\d+){1,3}(?:[-+][\\w.-]+)?$/.test(version) || version === lastToastVersion) return;
+        if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastToastVersion) return;
         lastToastVersion = version;
 
         if (window.Lampa && window.Lampa.Noty) {
