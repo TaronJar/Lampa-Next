@@ -300,6 +300,22 @@ function Component(name, component_params = {}){
                 ],
                 onBack: () => finish(false)
             })
+
+            // Штатный Modal рассчитан и на большие диалоги. Для короткого
+            // подтверждения задаём компактный размер только этому окну.
+            const dialog = Modal.render()
+            dialog.find('.modal__content').css({
+                width: '28em',
+                maxWidth: 'calc(100vw - 3em)',
+                padding: '1.4em'
+            })
+            dialog.find('.modal__title').css('font-size', '1.6em')
+            dialog.find('.modal__head').css('margin-bottom', '1.2em')
+            dialog.find('.modal__footer').css('padding-top', '1.2em')
+            dialog.find('.modal__button').css({
+                fontSize: '1em',
+                padding: '.85em 1em'
+            })
         })
     }
 
