@@ -325,8 +325,8 @@ function Component(name, component_params = {}){
                     <p class="lampa-next-confirm__text" id="lampa-next-confirm-text">Удалить исполняемый файл TorrServer GST?</p>
                     <div class="lampa-next-confirm__note">Папки <b>config</b> и <b>data</b> останутся на компьютере. Их можно удалить вручную.</div>
                     <div class="lampa-next-confirm__actions">
-                        <button class="lampa-next-confirm__button" type="button" data-action="cancel">Отмена</button>
-                        <button class="lampa-next-confirm__button lampa-next-confirm__button--danger" type="button" data-action="confirm">Удалить</button>
+                        <button class="lampa-next-confirm__button selector" type="button" data-action="cancel">Отмена</button>
+                        <button class="lampa-next-confirm__button lampa-next-confirm__button--danger selector" type="button" data-action="confirm">Удалить</button>
                     </div>
                 </section>
             `;
