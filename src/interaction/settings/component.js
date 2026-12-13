@@ -85,7 +85,7 @@ function Component(name, component_params = {}){
         const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
         const label = Lang.translate(labels[progress.phase] || 'settings_server_gst_progress_preparing');
         title.text(progress.phase === 'downloading' && progress.total ? label + ' · ' + percent + '%' : label);
-        bar.css('width', percent + '%');
+        bar.css('width', percent + '%').attr('aria-valuenow', percent).attr('aria-valuetext', label + (progress.phase === 'downloading' ? ' · ' + percent + '%' : ''));
 
         let info = '';
         if (progress.phase === 'downloading') {
@@ -151,7 +151,7 @@ function Component(name, component_params = {}){
 
         const isGstRunning = Boolean(status.running) && (status.serverType === 'managed-gst' || status.serverType === 'external-gst')
         const hasConflict = status.serverType === 'ordinary' || status.serverType === 'other'
-        const indicatorColor = isGstRunning ? '#22c55e' : hasConflict ? '#ef4444' : '#8b8b8b'
+        const indicatorColor = isGstRunning ? '#93d46d' : hasConflict ? '#f53f32' : '#8b8b8b'
         const statusLabel = isGstRunning
             ? Lang.translate(status.serverType === 'managed-gst' ? 'settings_server_gst_state_managed' : 'settings_server_gst_state_external')
             : hasConflict
@@ -353,7 +353,15 @@ function Component(name, component_params = {}){
                 }
                 else if (event.key === 'Tab') {
                     event.preventDefault();
+                    event.stopPropagation();
                     (document.activeElement === cancelButton ? confirmButton : cancelButton).focus();
+                }
+                else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                else if (event.key === 'Enter' || event.key === ' ') {
+                    event.stopPropagation();
                 }
             }
 
@@ -515,12 +523,27 @@ function Component(name, component_params = {}){
         comp.find('.lampa-next-updater__status').text(statusLabels[state.status] || statusLabels.idle)
         comp.find('.lampa-next-updater__details').text(details[state.status] || '')
         comp.find('.lampa-next-updater__progress').toggleClass('hide', state.status !== 'downloading')
-        comp.find('.lampa-next-updater__progress-bar').css('width', Math.max(0, Math.min(100, Number(state.progress) || 0)) + '%')
+        const progressPercent = Math.max(0, Math.min(100, Number(state.progress) || 0))
+        comp.find('.lampa-next-updater__progress-bar')
+            .css('width', progressPercent + '%')
+            .attr('aria-valuenow', progressPercent)
+            .attr('aria-valuetext', progressPercent + '%')
 
         const busy = state.status === 'checking' || state.status === 'downloading' || appUpdaterBusy
         comp.find('[data-name="lampa_next_app_update_check"]').toggleClass('hide', busy || state.status === 'unsupported' || state.status === 'available' || state.status === 'downloaded')
         comp.find('[data-name="lampa_next_app_update_download"]').toggleClass('hide', state.status !== 'available' || busy)
         comp.find('[data-name="lampa_next_app_update_install"]').toggleClass('hide', state.status !== 'downloaded')
+
+        // Асинхронное обновление состояния может скрыть кнопку, на которой сейчас фокус.
+        // Переносим фокус на доступное действие, сохраняя навигацию Lampa Controller.
+        if (last && $(last).closest('[data-name^="lampa_next_app_update_"]').length && $(last).hasClass('hide')) {
+            const next = comp.find('[data-name^="lampa_next_app_update_"]:visible').first()[0] || comp.find('.selector:visible').first()[0]
+            if (next) {
+                last = next
+                Controller.collectionFocus(last, comp)
+                scrl.update($(last), true)
+            }
+        }
     }
 
     async function refreshAppUpdater() {
@@ -724,8 +747,8 @@ function Component(name, component_params = {}){
                 <div class="settings-param">
                     <div class="settings-param__name lampa-next-updater__status">Проверка ещё не выполнялась</div>
                     <div class="settings-param__descr lampa-next-updater__details"></div>
-                    <div class="lampa-next-updater__progress hide" style="height:4px;margin-top:12px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden">
-                        <div class="lampa-next-updater__progress-bar" style="height:100%;width:0;background:var(--color-white,#fff);transition:width .2s ease"></div>
+                    <div class="lampa-next-updater__progress hide" role="progressbar" aria-label="Загрузка обновления Lampa Next" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:6px;margin-top:12px;border-radius:.3em;background:rgba(255,255,255,.1);overflow:hidden">
+                        <div class="lampa-next-updater__progress-bar" style="height:100%;width:0;background:#d8c39a;transition:width .2s ease"></div>
                     </div>
                 </div>
                 <div class="settings-param selector settings-param--button" data-name="lampa_next_app_update_check" data-static="true" data-type="button">
