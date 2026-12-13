@@ -77,12 +77,29 @@ if (process.platform === 'win32') {
         close: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>'
     };
 
-    let lastToastVersion = '';
+    let lastAvailableToastVersion = '';
+    let lastDownloadedToastVersion = '';
 
-    function showUpdateToast(info) {
+    function showUpdateAvailableToast(info) {
         const version = info && typeof info.version === 'string' ? info.version : '';
-        if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastToastVersion) return;
-        lastToastVersion = version;
+        if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastAvailableToastVersion) return;
+        lastAvailableToastVersion = version;
+
+        if (window.Lampa && window.Lampa.Noty) {
+            window.Lampa.Noty.show('Доступно обновление<br>Lampa Next ' + version + '. Откройте раздел «Обновления», чтобы скачать его.', {
+                style: 'glass',
+                time: 6500
+            });
+        }
+        else {
+            window.lampaDesktopPendingAvailableUpdate = version;
+        }
+    }
+
+    function showUpdateDownloadedToast(info) {
+        const version = info && typeof info.version === 'string' ? info.version : '';
+        if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastDownloadedToastVersion) return;
+        lastDownloadedToastVersion = version;
 
         if (window.Lampa && window.Lampa.Noty) {
             window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.', {
@@ -91,13 +108,17 @@ if (process.platform === 'win32') {
             });
         }
         else {
-            window.lampaDesktopPendingUpdate = version;
+            window.lampaDesktopPendingDownloadedUpdate = version;
         }
     }
 
+    ipcRenderer.on('lampa-desktop:app-update-available', (_event, info) => {
+        showUpdateAvailableToast(info);
+    });
+
     ipcRenderer.on('lampa-desktop:app-updater-state', (_event, state) => {
         if (state && state.status === 'downloaded' && state.availableVersion) {
-            showUpdateToast({ version: state.availableVersion });
+            showUpdateDownloadedToast({ version: state.availableVersion });
         }
     });
 
