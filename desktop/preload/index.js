@@ -141,12 +141,14 @@ if (process.platform === 'win32') {
                     width: min(340px, calc(100vw - 36px));
                     box-sizing: border-box;
                     padding: 13px 16px;
-                    border: 1px solid rgba(255, 255, 255, 0.1);
-                    border-left: 3px solid #72a7ff;
+                    border: 1px solid rgba(255, 255, 255, 0.12);
+                    border-left: 2px solid rgba(114, 167, 255, 0.82);
                     border-radius: 8px;
                     color: #f4f5f6;
-                    background: rgba(35, 38, 41, 0.97);
-                    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+                    background: rgba(27, 29, 32, 0.76);
+                    -webkit-backdrop-filter: blur(18px) saturate(125%);
+                    backdrop-filter: blur(18px) saturate(125%);
+                    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.26);
                     font: 13px/1.4 "Segoe UI", sans-serif;
                     opacity: 0;
                     visibility: hidden;
