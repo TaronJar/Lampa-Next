@@ -376,6 +376,28 @@ function initClass(){
 
 }
 
+// Получаем уведомления об обновлениях из Electron preload в основном контексте Lampa.
+document.addEventListener('lampa-desktop-update-toast', (event) => {
+    const detail = event.detail || {};
+    const version = typeof detail.version === 'string' ? detail.version : '';
+
+    if (!window.Lampa || !window.Lampa.Noty || !version) return;
+
+    if (detail.type === 'available') {
+        window.Lampa.Noty.show('Доступно обновление<br>Lampa Next ' + version + '. Откройте раздел «Обновления», чтобы скачать его.', {
+            style: 'glass',
+            time: 6500
+        });
+    }
+
+    if (detail.type === 'downloaded') {
+        window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.', {
+            style: 'glass',
+            time: 6500
+        });
+    }
+});
+
 /**
  * Подготовка приложения к запуску
  */
@@ -387,7 +409,6 @@ function prepareApp(){
     document.body.append(Noty.render())
 
     // Уведомления обновления можно показывать только после создания DOM-контейнера Noty.
-    window.lampaDesktopNotificationsReady = true
     document.dispatchEvent(new Event('lampa-desktop-notifications-ready'))
 
     Platform.init()
