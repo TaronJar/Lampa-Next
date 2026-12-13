@@ -565,7 +565,7 @@ function Component(name, component_params = {}){
                 return
             }
 
-            if (event.name === 'lampa_next_content' || event.name === 'lampa_next_security' || event.name === 'lampa_next_interface' || event.name === 'lampa_next_updates') {
+            if (event.name === 'lampa_next_content' || event.name === 'lampa_next_security' || event.name === 'lampa_next_interface' || event.name === 'lampa_next_updates' || event.name === 'lampa_next_about') {
                 if (component_params.onNavigate) component_params.onNavigate(event.name, event.name)
                 return
             }
