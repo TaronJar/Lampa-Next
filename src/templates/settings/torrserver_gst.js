@@ -10,7 +10,7 @@ let html = `<div>
     </div>
 
     <div class="settings-param torrserver-gst-manager__progress hide" data-static="true">
-        <div class="settings-param__name torrserver-gst-manager__progress-title"></div>
+        <div class="settings-param__name torrserver-gst-manager__progress-title" role="status" aria-live="polite"></div>
         <div class="torrserver-gst-manager__progress-track" style="height:6px; background:rgba(255,255,255,.1); border-radius:.3em; overflow:hidden; margin:10px 0 6px;">
             <div class="torrserver-gst-manager__progress-bar" role="progressbar" aria-label="#{settings_server_gst_progress_downloading}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:100%; width:0%; background:#d8c39a; transition:width .2s ease;"></div>
         </div>
