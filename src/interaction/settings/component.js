@@ -186,7 +186,7 @@ function Component(name, component_params = {}){
             updates += (updates ? ' · ' : '') + Lang.translate('settings_server_gst_update_available') + ': ' + status.latestVersion
         }
         else if (status.latestVersion) {
-            updates += (updates ? ' · ' : '') + Lang.translate('settings_server_gst_latest') + ': ' + status.latestVersion
+            updates += (updates ? ' · ' : '') + 'Обновлений нет'
         }
 
         // Обновляем только текст: высота строки версии зарезервирована в шаблоне,
