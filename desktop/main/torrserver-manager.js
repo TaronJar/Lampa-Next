@@ -179,12 +179,18 @@ function createTorrServerManager(userDataPath, shell) {
 
         // GitHub displays the SHA-256 digest beside each release asset.
         // Search only around the exact asset name to avoid using another file's digest.
-        const fragment = assetsPage.body.slice(
-            Math.max(0, assetNameIndex - 5000),
-            Math.min(assetsPage.body.length, assetNameIndex + 5000)
-        );
-        const digestMatch = fragment.match(/sha256:[a-f0-9]{64}/i);
-        if (!digestMatch) {
+        const digestPattern = /sha256:[a-f0-9]{64}/ig;
+        let digestMatch = null;
+        let digestDistance = Infinity;
+        let candidate;
+        while ((candidate = digestPattern.exec(assetsPage.body)) !== null) {
+            const distance = Math.abs(candidate.index - assetNameIndex);
+            if (distance < digestDistance) {
+                digestMatch = candidate;
+                digestDistance = distance;
+            }
+        }
+        if (!digestMatch || digestDistance > 5000) {
             throw new Error('GitHub API недоступен, а страница релиза не предоставила SHA-256 для TorrServer GST. Установка отменена.');
         }
 
