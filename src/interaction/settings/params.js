@@ -833,6 +833,7 @@ trigger('interface_sound_play', false)
 trigger('menu_always', false)
 trigger('player_external_fullscreen', true)
 trigger('adult_content_view', false)
+trigger('lampa_next_auto_update', false)
 
 /**
  * Добовляем поля
