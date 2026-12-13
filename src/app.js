@@ -414,7 +414,7 @@ function prepareApp(){
     document.body.append(Noty.render())
 
     // Уведомления обновления можно показывать только после создания DOM-контейнера Noty.
-    document.dispatchEvent(new Event('lampa-desktop-notifications-ready'))
+    document.dispatchEvent(new window.Event('lampa-desktop-notifications-ready'))
 
     Platform.init()
 
