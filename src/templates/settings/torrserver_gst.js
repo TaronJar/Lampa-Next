@@ -4,15 +4,15 @@ let html = `<div>
     <div class="settings-param" data-static="true">
         <div class="settings-param__name" style="display:flex; align-items:center; gap:10px;">
             TorrServer GST
-            <span class="torrserver-gst-manager__status-indicator" role="status" aria-label="#{settings_server_gst_manager_loading}" title="#{settings_server_gst_manager_loading}" style="display:inline-block; width:9px; height:9px; flex:0 0 9px; border-radius:50%; background:#8b8b8b;"></span>
+            <span class="torrserver-gst-manager__status-indicator" role="status" aria-label="#{settings_server_gst_manager_loading}" title="#{settings_server_gst_manager_loading}" style="display:inline-block; width:9px; height:9px; flex:0 0 9px; border-radius:50%; background:rgba(255,255,255,.35);"></span>
         </div>
         <div class="settings-param__descr torrserver-gst-manager__updates" style="min-height:1.2em; height:1.2em; line-height:1.2em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
     </div>
 
     <div class="settings-param torrserver-gst-manager__progress hide" data-static="true">
         <div class="settings-param__name torrserver-gst-manager__progress-title"></div>
-        <div class="torrserver-gst-manager__progress-track" style="height:8px; background:rgba(128,128,128,.25); border-radius:8px; overflow:hidden; margin:10px 0 6px;">
-            <div class="torrserver-gst-manager__progress-bar" style="height:100%; width:0%; background:#16a34a; transition:width .15s linear;"></div>
+        <div class="torrserver-gst-manager__progress-track" style="height:6px; background:rgba(255,255,255,.1); border-radius:.3em; overflow:hidden; margin:10px 0 6px;">
+            <div class="torrserver-gst-manager__progress-bar" role="progressbar" aria-label="#{settings_server_gst_progress_downloading}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:100%; width:0%; background:#d8c39a; transition:width .2s ease;"></div>
         </div>
         <div class="settings-param__descr torrserver-gst-manager__progress-details"></div>
     </div>
