@@ -89,8 +89,11 @@ function createTorrServerManager(userDataPath, shell) {
                 }
 
                 if (response.statusCode !== 200) {
+                    const statusCode = response.statusCode;
                     response.resume();
-                    return reject(new Error(`GitHub API вернул HTTP ${response.statusCode}.`));
+                    const error = new Error(`GitHub API вернул HTTP ${statusCode}.`);
+                    error.statusCode = statusCode;
+                    return reject(error);
                 }
 
                 let body = '';
@@ -113,36 +116,134 @@ function createTorrServerManager(userDataPath, shell) {
         });
     }
 
+    function requestReleasePage(url, redirects = 0) {
+        return new Promise((resolve, reject) => {
+            if (redirects > 5) return reject(new Error('Слишком много перенаправлений страницы GitHub Releases.'));
+            const parsed = new URL(url);
+            if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com') {
+                return reject(new Error('Недопустимый адрес страницы GitHub Releases.'));
+            }
+
+            const request = https.get(parsed, {
+                headers: {
+                    'User-Agent': 'Lampa-Next-Desktop',
+                    'Accept': 'text/html'
+                },
+                timeout: 20000
+            }, response => {
+                if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
+                    const location = response.headers.location;
+                    response.resume();
+                    if (!location) return reject(new Error('GitHub Releases вернул пустое перенаправление.'));
+                    return resolve(requestReleasePage(new URL(location, parsed).href, redirects + 1));
+                }
+
+                if (response.statusCode !== 200) {
+                    const statusCode = response.statusCode;
+                    response.resume();
+                    const error = new Error(`Страница GitHub Releases вернула HTTP ${statusCode}.`);
+                    error.statusCode = statusCode;
+                    return reject(error);
+                }
+
+                let body = '';
+                response.setEncoding('utf8');
+                response.on('data', chunk => {
+                    body += chunk;
+                    if (body.length > 5 * 1024 * 1024) request.destroy(new Error('Страница GitHub Releases слишком большая.'));
+                });
+                response.on('end', () => resolve({ body, url: parsed.href }));
+            });
+
+            request.on('timeout', () => request.destroy(new Error('Истекло время ожидания страницы GitHub Releases.')));
+            request.on('error', reject);
+        });
+    }
+
+    async function getLatestReleaseFromPage() {
+        const releasePage = await requestReleasePage('https://github.com/YouROK/TorrServer/releases/latest');
+        const tagMatch = releasePage.url.match(/\\/releases\\/tag\\/([^/?#]+)/i);
+        if (!tagMatch) throw new Error('Не удалось определить версию TorrServer на странице GitHub Releases.');
+
+        const tag = decodeURIComponent(tagMatch[1]);
+        const assetsPage = await requestReleasePage(
+            `https://github.com/YouROK/TorrServer/releases/expanded_assets/${encodeURIComponent(tag)}`
+        );
+        const assetNameIndex = assetsPage.body.indexOf(ASSET_NAME);
+        if (assetNameIndex < 0) throw new Error('На странице GitHub Releases не найден Windows GST-бинарник.');
+
+        const escapedName = ASSET_NAME.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\    async function getLatestRelease(force = false) {');
+        const assetLink = assetsPage.body.match(new RegExp(
+            `href=["']([^"']*/releases/download/[^"']*/${escapedName})["']`,
+            'i'
+        ));
+        if (!assetLink) throw new Error('Не удалось получить ссылку на Windows GST-бинарник из GitHub Releases.');
+
+        // GitHub отображает SHA-256 рядом с каждым release asset. Ищем digest
+        // только в локальном фрагменте нужного asset, чтобы не взять хэш другого файла.
+        const fragment = assetsPage.body.slice(
+            Math.max(0, assetNameIndex - 5000),
+            Math.min(assetsPage.body.length, assetNameIndex + 5000)
+        );
+        const digestMatch = fragment.match(/sha256:[a-f0-9]{64}/i);
+        if (!digestMatch) {
+            throw new Error('GitHub API недоступен, а страница релиза не предоставила SHA-256 для TorrServer GST. Установка отменена.');
+        }
+
+        const url = new URL(assetLink[1].replace(/&amp;/g, '&'), 'https://github.com');
+        if (url.protocol !== 'https:' || url.hostname !== 'github.com'
+            || !url.pathname.startsWith(`/YouROK/TorrServer/releases/download/`)) {
+            throw new Error('GitHub Releases вернул недопустимый адрес загрузки TorrServer GST.');
+        }
+
+        return {
+            version: tag,
+            digest: digestMatch[0].slice(7).toLowerCase(),
+            url: url.href,
+            size: 0
+        };
+    }
+
     async function getLatestRelease(force = false) {
         if (!force && latestReleaseCache && Date.now() - latestReleaseCheckedAt < 10 * 60 * 1000) {
             return latestReleaseCache;
         }
 
-        const release = await requestJson(RELEASE_API);
-        const asset = Array.isArray(release.assets)
-            ? release.assets.find(item => item.name === ASSET_NAME)
-            : null;
+        let releaseInfo;
+        try {
+            const release = await requestJson(RELEASE_API);
+            const asset = Array.isArray(release.assets)
+                ? release.assets.find(item => item.name === ASSET_NAME)
+                : null;
 
-        if (!release.tag_name || !asset || !asset.browser_download_url) {
-            throw new Error('В последнем релизе не найден Windows GST-бинарник.');
+            if (!release.tag_name || !asset || !asset.browser_download_url) {
+                throw new Error('В последнем релизе не найден Windows GST-бинарник.');
+            }
+
+            const digest = typeof asset.digest === 'string' ? asset.digest.toLowerCase() : '';
+            if (!/^sha256:[a-f0-9]{64}$/.test(digest)) {
+                throw new Error('GitHub не предоставил корректный SHA-256 для файла TorrServer GST.');
+            }
+
+            const url = new URL(asset.browser_download_url);
+            if (url.protocol !== 'https:' || url.hostname !== 'github.com') {
+                throw new Error('Недопустимый адрес загрузки TorrServer GST.');
+            }
+
+            releaseInfo = {
+                version: release.tag_name,
+                digest: digest.slice(7),
+                url: url.href,
+                size: Number(asset.size) || 0
+            };
+        } catch (error) {
+            // Резервный источник нужен только при ограничении GitHub API.
+            // Для остальных ошибок не маскируем исходную проблему.
+            if (error.statusCode !== 403 && error.statusCode !== 429) throw error;
+            releaseInfo = await getLatestReleaseFromPage();
         }
 
-        const digest = typeof asset.digest === 'string' ? asset.digest.toLowerCase() : '';
-        if (!/^sha256:[a-f0-9]{64}$/.test(digest)) {
-            throw new Error('GitHub не предоставил корректный SHA-256 для файла TorrServer GST.');
-        }
-
-        const url = new URL(asset.browser_download_url);
-        if (url.protocol !== 'https:' || url.hostname !== 'github.com') {
-            throw new Error('Недопустимый адрес загрузки TorrServer GST.');
-        }
-
-        latestReleaseCache = {
-            version: release.tag_name,
-            digest: digest.slice(7),
-            url: url.href,
-            size: Number(asset.size) || 0
-        };
+        latestReleaseCache = releaseInfo;
         latestReleaseCheckedAt = Date.now();
         return latestReleaseCache;
     }
