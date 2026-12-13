@@ -37,6 +37,7 @@ const desktopApi = {
     appUpdaterState: () => ipcRenderer.invoke('lampa-desktop:app-updater-state'),
     appUpdaterCheck: () => ipcRenderer.invoke('lampa-desktop:app-updater-check'),
     appUpdaterDownload: () => ipcRenderer.invoke('lampa-desktop:app-updater-download'),
+    appUpdaterSetAutoDownload: (enabled) => ipcRenderer.invoke('lampa-desktop:app-updater-auto-download', enabled === true),
     appUpdaterInstall: () => ipcRenderer.invoke('lampa-desktop:app-updater-install'),
     onAppUpdateAvailable: (callback) => {
         if (typeof callback !== 'function') return () => {};
@@ -97,7 +98,7 @@ if (process.platform === 'win32') {
 
                 const title = document.createElement('span');
                 title.className = 'lampa-desktop-update-toast__title';
-                title.textContent = 'Доступно новое обновление';
+                title.textContent = 'Обновление загружено';
 
                 const detail = document.createElement('span');
                 detail.className = 'lampa-desktop-update-toast__version';
@@ -108,7 +109,7 @@ if (process.platform === 'win32') {
                 document.documentElement.appendChild(toast);
             }
 
-            toast.querySelector('[data-role="version"]').textContent = 'Lampa Next ' + version;
+            toast.querySelector('[data-role="version"]').textContent = 'Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.';
             toast.classList.remove('is-visible');
             requestAnimationFrame(() => toast.classList.add('is-visible'));
 
@@ -121,6 +122,12 @@ if (process.platform === 'win32') {
         if (document.documentElement && document.body) show();
         else document.addEventListener('DOMContentLoaded', show, { once: true });
     }
+
+    ipcRenderer.on('lampa-desktop:app-updater-state', (_event, state) => {
+        if (state && state.status === 'downloaded' && state.availableVersion) {
+            showUpdateToast({ version: state.availableVersion });
+        }
+    });
 
     function installDesktopLayout() {
         const root = document.documentElement;
