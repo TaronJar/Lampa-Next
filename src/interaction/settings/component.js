@@ -743,19 +743,15 @@ function Component(name, component_params = {}){
                 <div class="settings-param">
                     <div class="settings-param__descr">Независимая сборка Lampa для Windows.</div>
                 </div>
-                <div class="settings-param-title"><span>Автор</span></div>
-                <div class="settings-param">
-                    <div class="settings-param__name">TaronJar</div>
-                </div>
+                <div class="settings-param-title"><span>Проект</span></div>
                 <div class="settings-param selector settings-param--button" data-name="lampa_next_about_author" data-static="true" data-type="button">
-                    <div class="settings-param__name">Профиль на GitHub</div>
-                </div>
-                <div class="settings-param-title"><span>Исходный проект</span></div>
-                <div class="settings-param">
-                    <div class="settings-param__name">Lampa · yumata</div>
+                    <div class="settings-param__name">Автор сборки · TaronJar</div>
                 </div>
                 <div class="settings-param selector settings-param--button" data-name="lampa_next_about_source" data-static="true" data-type="button">
-                    <div class="settings-param__name">Исходный код на GitHub</div>
+                    <div class="settings-param__name">Исходный проект · Lampa (yumata)</div>
+                </div>
+                <div class="settings-param selector settings-param--button" data-name="lampa_next_about_project" data-static="true" data-type="button">
+                    <div class="settings-param__name">Репозиторий Lampa Next</div>
                 </div>
                 <div class="settings-param-title"><span>Сообщество</span></div>
                 <div class="settings-param selector settings-param--button" data-name="lampa_next_about_group" data-static="true" data-type="button">
@@ -764,12 +760,8 @@ function Component(name, component_params = {}){
                 <div class="settings-param selector settings-param--button" data-name="lampa_next_about_plugins" data-static="true" data-type="button">
                     <div class="settings-param__name">Lampa Plugins</div>
                 </div>
-                <div class="settings-param-title"><span>Репозиторий</span></div>
-                <div class="settings-param selector settings-param--button" data-name="lampa_next_about_project" data-static="true" data-type="button">
-                    <div class="settings-param__name">Lampa Next на GitHub</div>
-                </div>
                 <div class="settings-param">
-                    <div class="settings-param__descr">Независимый проект, не связанный с командой Lampa.</div>
+                    <div class="settings-param__descr">Lampa Next не связан с командой Lampa.</div>
                 </div>
             `)
         }
