@@ -334,13 +334,37 @@ function Component(name, component_params = {}){
             const previousFocus = document.activeElement;
             const cancelButton = overlay.querySelector('[data-action="cancel"]');
             const confirmButton = overlay.querySelector('[data-action="confirm"]');
+            const controllerName = 'lampa_next_torrserver_confirm';
             let settled = false;
+            let controllerWindow = null;
+
+            // Регистрируем диалог как верхний контроллер Lampa, чтобы навигация
+            // не продолжалась в настройках, расположенных под затемнением.
+            Controller.add(controllerName, {
+                toggle: () => {
+                    Controller.collectionSet(overlay);
+                    Controller.collectionFocus(cancelButton, overlay);
+                },
+                up: () => Navigator.move('up'),
+                down: () => Navigator.move('down'),
+                left: () => Navigator.move('left'),
+                right: () => Navigator.move('right'),
+                enter: () => {
+                    const focused = document.activeElement;
+                    if (focused === cancelButton || focused === confirmButton) focused.click();
+                },
+                back: () => close(false)
+            });
 
             function close(confirmed) {
                 if (settled) return;
                 settled = true;
                 document.removeEventListener('keydown', onKeyDown, true);
                 overlay.remove();
+                if (controllerWindow) {
+                    Controller.windowClose(controllerWindow);
+                    controllerWindow = null;
+                }
                 if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
                 resolve(confirmed);
             }
@@ -372,6 +396,8 @@ function Component(name, component_params = {}){
             });
             document.addEventListener('keydown', onKeyDown, true);
             document.body.appendChild(overlay);
+            controllerWindow = Controller.windowOpen(controllerName, () => document.body.contains(overlay));
+            Controller.toggle(controllerName);
             cancelButton.focus();
         });
     }
