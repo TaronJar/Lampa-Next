@@ -477,7 +477,7 @@ function Component(name, component_params = {}){
         const statusLabels = {
             idle: 'Проверка ещё не выполнялась',
             checking: 'Проверяем наличие обновлений…',
-            current: 'Установлена последняя версия',
+            current: 'Обновлений нет',
             available: 'Доступно обновление',
             downloading: 'Загрузка обновления…',
             downloaded: 'Обновление готово к установке',
@@ -487,7 +487,7 @@ function Component(name, component_params = {}){
         const details = {
             idle: 'Нажмите кнопку ниже, чтобы проверить наличие новой версии.',
             checking: 'Связываемся с сервером релизов GitHub.',
-            current: 'Новых версий пока нет.',
+            current: '',
             available: 'Доступна версия ' + (state.availableVersion || 'новее') + (state.autoDownloadEnabled ? '. Обновление будет автоматически скачано в фоне.' : '. Скачивание начнётся только после нажатия кнопки.'),
             downloading: (() => {
                 const transferred = Math.max(0, Number(state.transferred) || 0);
