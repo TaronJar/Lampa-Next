@@ -129,7 +129,13 @@ if (process.platform === 'win32') {
     });
 
     ipcRenderer.on('lampa-desktop:app-updater-state', (_event, state) => {
-        if (state && state.status === 'downloaded' && state.availableVersion) {
+        if (!state || !state.availableVersion) return;
+
+        if (state.status === 'available') {
+            showUpdateAvailableToast({ version: state.availableVersion });
+        }
+
+        if (state.status === 'downloaded') {
             showUpdateDownloadedToast({ version: state.availableVersion });
         }
     });
