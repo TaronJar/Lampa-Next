@@ -1157,6 +1157,7 @@ export default {
     player_pip: 'Уменьшить',
     player_volume: 'Громкость',
     player_time_end: 'Конец в',
+    player_live: 'Прямой эфир',
 
     broadcast_open: 'Открыть карточку на другом устройстве',
     broadcast_play: 'Выберите устройство для просмотра',
