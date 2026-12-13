@@ -78,7 +78,7 @@ function Component(name, component_params = {}){
             box.addClass('hide');
             title.text('');
             details.text('');
-            bar.css('width', '0%');
+            bar.css('width', '0%').attr('aria-valuenow', 0).attr('aria-valuetext', '');
             return;
         }
 
@@ -745,10 +745,10 @@ function Component(name, component_params = {}){
                     <div class="settings-param__descr lampa-next-updater__version">Загрузка...</div>
                 </div>
                 <div class="settings-param">
-                    <div class="settings-param__name lampa-next-updater__status">Проверка ещё не выполнялась</div>
+                    <div class="settings-param__name lampa-next-updater__status" role="status" aria-live="polite">Проверка ещё не выполнялась</div>
                     <div class="settings-param__descr lampa-next-updater__details"></div>
-                    <div class="lampa-next-updater__progress hide" role="progressbar" aria-label="Загрузка обновления Lampa Next" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:6px;margin-top:12px;border-radius:.3em;background:rgba(255,255,255,.1);overflow:hidden">
-                        <div class="lampa-next-updater__progress-bar" style="height:100%;width:0;background:#d8c39a;transition:width .2s ease"></div>
+                    <div class="lampa-next-updater__progress hide" style="height:6px;margin-top:12px;border-radius:.3em;background:rgba(255,255,255,.1);overflow:hidden">
+                        <div class="lampa-next-updater__progress-bar" role="progressbar" aria-label="Загрузка обновления Lampa Next" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:100%;width:0;background:#d8c39a;transition:width .2s ease"></div>
                     </div>
                 </div>
                 <div class="settings-param selector settings-param--button" data-name="lampa_next_app_update_check" data-static="true" data-type="button">
