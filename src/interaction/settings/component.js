@@ -10,7 +10,7 @@ import Modal from '../../interaction/modal'
 
 function Component(name, component_params = {}){
     let scrl = new Scroll({mask: true, over:true, step: 200})
-    let comp = ['lampa_next_content', 'lampa_next_security', 'lampa_next_interface', 'lampa_next_updates'].includes(name) ? $('<div></div>') : Template.get('settings_'+name)
+    let comp = ['lampa_next_content', 'lampa_next_security', 'lampa_next_interface', 'lampa_next_updates', 'lampa_next_about'].includes(name) ? $('<div></div>') : Template.get('settings_'+name)
     let last
     let managerStatus = null
     let managerBusy = false
@@ -576,6 +576,19 @@ function Component(name, component_params = {}){
             return
         }
 
+        if (name === 'lampa_next_about' && event.name.indexOf('lampa_next_about_') === 0) {
+            const links = {
+                lampa_next_about_project: 'https://github.com/TaronJar/Lampa-Next',
+                lampa_next_about_author: 'https://github.com/TaronJar',
+                lampa_next_about_source: 'https://github.com/yumata/lampa',
+                lampa_next_about_group: 'https://telegram.me/lampa_group/238895',
+                lampa_next_about_plugins: 'https://t.me/lampa_plugins'
+            }
+            const url = links[event.name]
+            if (url) window.open(url, '_blank', 'noopener')
+            return
+        }
+
         if (event.name.indexOf('torrserver_gst_') === 0) {
             runTorrServerManagerAction(event.name)
         }
@@ -713,6 +726,48 @@ function Component(name, component_params = {}){
                     comp.append(item)
                 } 
             })
+        }
+
+        if (name === 'lampa_next_about') {
+            comp.append(`
+                <div class="settings-param-title"><span>О Lampa Next</span></div>
+                <div class="settings-param">
+                    <div class="settings-param__name">Lampa Next</div>
+                    <div class="settings-param__descr">Независимая desktop-сборка Lampa для Windows. Проект развивает оригинальное приложение и адаптирует его для использования на компьютере.</div>
+                </div>
+                <div class="settings-param-title"><span>Автор сборки</span></div>
+                <div class="settings-param">
+                    <div class="settings-param__name">TaronJar</div>
+                    <div class="settings-param__descr">Разработка Lampa Next, интеграция с Windows и развитие desktop-версии.</div>
+                </div>
+                <div class="settings-param selector settings-param--button" data-name="lampa_next_about_author" data-static="true" data-type="button">
+                    <div class="settings-param__name">Профиль автора на GitHub</div>
+                </div>
+                <div class="settings-param-title"><span>Исходный проект</span></div>
+                <div class="settings-param">
+                    <div class="settings-param__name">Lampa · yumata</div>
+                    <div class="settings-param__descr">Исходный код, на основе которого создана Lampa Next.</div>
+                </div>
+                <div class="settings-param selector settings-param--button" data-name="lampa_next_about_source" data-static="true" data-type="button">
+                    <div class="settings-param__name">Исходный код Lampa на GitHub</div>
+                </div>
+                <div class="settings-param-title"><span>Сообщество Lampa</span></div>
+                <div class="settings-param selector settings-param--button" data-name="lampa_next_about_group" data-static="true" data-type="button">
+                    <div class="settings-param__name">Официальная группа Lampa</div>
+                    <div class="settings-param__descr">Обсуждение приложения и сообщества.</div>
+                </div>
+                <div class="settings-param selector settings-param--button" data-name="lampa_next_about_plugins" data-static="true" data-type="button">
+                    <div class="settings-param__name">Lampa Plugins</div>
+                    <div class="settings-param__descr">Сообщество плагинов Lampa.</div>
+                </div>
+                <div class="settings-param-title"><span>О проекте</span></div>
+                <div class="settings-param selector settings-param--button" data-name="lampa_next_about_project" data-static="true" data-type="button">
+                    <div class="settings-param__name">Репозиторий Lampa Next на GitHub</div>
+                </div>
+                <div class="settings-param">
+                    <div class="settings-param__descr">Lampa Next является независимой сборкой и не является официальным приложением команды Lampa.</div>
+                </div>
+            `)
         }
 
         if (name === 'lampa_next_updates') {
