@@ -167,7 +167,7 @@ function createTorrServerManager(userDataPath, shell) {
 
         const tag = decodeURIComponent(tagMatch[1]);
         const assetsPage = await requestReleasePage(
-            \`https://github.com/YouROK/TorrServer/releases/expanded_assets/\${encodeURIComponent(tag)}\`
+            `https://github.com/YouROK/TorrServer/releases/expanded_assets/${encodeURIComponent(tag)}`
         );
         const assetNameIndex = assetsPage.body.indexOf(ASSET_NAME);
         if (assetNameIndex < 0) throw new Error('На странице GitHub Releases не найден Windows GST-бинарник.');
@@ -191,38 +191,6 @@ function createTorrServerManager(userDataPath, shell) {
         const url = new URL(assetLink[1].replace(/&amp;/g, '&'), 'https://github.com');
         if (url.protocol !== 'https:' || url.hostname !== 'github.com'
             || !url.pathname.startsWith('/YouROK/TorrServer/releases/download/')) {
-            throw new Error('GitHub Releases вернул недопустимый адрес загрузки TorrServer GST.');
-        }
-
-        return {
-            version: tag,
-            digest: digestMatch[0].slice(7).toLowerCase(),
-            url: url.href,
-            size: 0
-        };
-    }
-
-    async function getLatestRelease(force = false) {');
-        const assetLink = assetsPage.body.match(new RegExp(
-            `href=["']([^"']*/releases/download/[^"']*/${escapedName})["']`,
-            'i'
-        ));
-        if (!assetLink) throw new Error('Не удалось получить ссылку на Windows GST-бинарник из GitHub Releases.');
-
-        // GitHub отображает SHA-256 рядом с каждым release asset. Ищем digest
-        // только в локальном фрагменте нужного asset, чтобы не взять хэш другого файла.
-        const fragment = assetsPage.body.slice(
-            Math.max(0, assetNameIndex - 5000),
-            Math.min(assetsPage.body.length, assetNameIndex + 5000)
-        );
-        const digestMatch = fragment.match(/sha256:[a-f0-9]{64}/i);
-        if (!digestMatch) {
-            throw new Error('GitHub API недоступен, а страница релиза не предоставила SHA-256 для TorrServer GST. Установка отменена.');
-        }
-
-        const url = new URL(assetLink[1].replace(/&amp;/g, '&'), 'https://github.com');
-        if (url.protocol !== 'https:' || url.hostname !== 'github.com'
-            || !url.pathname.startsWith(`/YouROK/TorrServer/releases/download/`)) {
             throw new Error('GitHub Releases вернул недопустимый адрес загрузки TorrServer GST.');
         }
 
