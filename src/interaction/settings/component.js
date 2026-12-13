@@ -312,6 +312,8 @@ function Component(name, component_params = {}){
                 top: '50%',
                 left: '50%',
                 transform: 'translate(-50%, -50%)',
+                animation: 'none',
+                opacity: 1,
                 margin: 0,
                 padding: '1.2em'
             })
