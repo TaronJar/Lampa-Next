@@ -506,7 +506,14 @@ function Component(name, component_params = {}){
             unsupported: 'Запустите установленную Windows-версию приложения.'
         }
 
-        comp.find('.lampa-next-updater__version').text(state.currentVersion || '—')
+        comp.find('.lampa-next-updater__version')
+            .text(state.currentVersion || '—')
+            .css('color', '#f5c451')
+        const availableVersion = comp.find('.lampa-next-updater__available-version')
+        availableVersion
+            .text(state.availableVersion ? 'Доступная версия: ' + state.availableVersion : '')
+            .css('color', '#4ade80')
+            .toggleClass('hide', !state.availableVersion)
         comp.find('.lampa-next-updater__status').text(statusLabels[state.status] || statusLabels.idle)
         comp.find('.lampa-next-updater__details').text(details[state.status] || '')
         comp.find('.lampa-next-updater__progress').toggleClass('hide', state.status !== 'downloading')
@@ -775,9 +782,10 @@ function Component(name, component_params = {}){
                     <div class="settings-param__descr">Новые версии будут загружаться в фоне. Установка выполняется только после вашего подтверждения.</div>
                 </div>
                 <div class="settings-param">
-                    <div class="settings-param__name">Текущая версия</div>
-                    <div class="settings-param__descr lampa-next-updater__version">Загрузка...</div>
+                    <div class="settings-param__name">Установленная версия</div>
+                    <div class="settings-param__descr lampa-next-updater__version" style="color:#f5c451">Загрузка...</div>
                 </div>
+                <div class="settings-param hide lampa-next-updater__available-version"></div>
                 <div class="settings-param">
                     <div class="settings-param__name lampa-next-updater__status" role="status" aria-live="polite">Проверка ещё не выполнялась</div>
                     <div class="settings-param__descr lampa-next-updater__details"></div>
