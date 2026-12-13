@@ -516,6 +516,10 @@ function init(){
                 name: 'Обновления',
                 description: 'Текущая версия приложения и проверка обновлений.'
             }
+,            about: {
+                name: 'О Lampa Next',
+                description: 'Информация о проекте, авторах и сообществе Lampa.'
+            }
         }
 
         Lampa.SettingsApi.addParam({
