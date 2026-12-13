@@ -272,21 +272,6 @@ if(window.lampa_settings.iptv){
     window.lampa_settings.torrents_use  = false
 }
 
-function showDesktopUpdateNotification(version, downloaded = false){
-    if(!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version || '')) return
-
-    if(window.Lampa && window.Lampa.Noty){
-        const message = downloaded
-            ? 'Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.'
-            : 'Доступно обновление<br>Lampa Next ' + version + '. Откройте раздел «Обновления», чтобы скачать его.'
-
-        window.Lampa.Noty.show(message, {
-            style: 'glass',
-            time: 6500
-        })
-    }
-}
-
 /**
  * Делаем классы доступными в глобальной области видимости
  */
