@@ -273,7 +273,7 @@ if(window.lampa_settings.iptv){
 }
 
 function showDesktopUpdateNotification(version){
-    if(!/^\\d+(?:\\.\\d+){1,3}(?:[-+][\\w.-]+)?$/.test(version || '')) return
+    if(!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version || '')) return
 
     if(window.Lampa && window.Lampa.Noty){
         window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.', {
