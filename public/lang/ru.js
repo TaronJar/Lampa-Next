@@ -321,6 +321,7 @@ export default {
     settings_server_gst_autostart_disabled: 'Автозапуск: выключен',
     settings_server_gst_manager: 'Менеджер TorrServer GST',
     settings_server_gst_manager_loading: 'Проверка состояния TorrServer GST…',
+    settings_server_gst_address: 'Адрес',
     settings_server_gst_install: 'Скачать и установить TorrServer GST',
     settings_server_gst_install_descr: 'Загрузить сервер и подготовить его к работе.',
     settings_server_gst_start: 'Запустить TorrServer GST',
