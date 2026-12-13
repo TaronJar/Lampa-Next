@@ -21,6 +21,10 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
         status: 'idle',
         availableVersion: null,
         progress: 0,
+        transferred: 0,
+        total: 0,
+        bytesPerSecond: 0,
+        etaSeconds: null,
         error: null
     };
 
@@ -57,6 +61,10 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
                 status: 'available',
                 availableVersion: info?.version || null,
                 progress: 0,
+                transferred: 0,
+                total: 0,
+                bytesPerSecond: 0,
+                etaSeconds: null,
                 error: null
             });
 
@@ -83,7 +91,23 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
 
         autoUpdater.on('download-progress', (progress) => {
             const percent = Math.max(0, Math.min(100, Number(progress.percent) || 0));
-            setState({ status: 'downloading', progress: percent, error: null });
+            const transferred = Math.max(0, Number(progress.transferred) || 0);
+            const total = Math.max(0, Number(progress.total) || 0);
+            const bytesPerSecond = Math.max(0, Number(progress.bytesPerSecond) || 0);
+            const remainingBytes = Math.max(0, total - transferred);
+            const etaSeconds = bytesPerSecond > 0 && total > 0
+                ? Math.ceil(remainingBytes / bytesPerSecond)
+                : null;
+
+            setState({
+                status: 'downloading',
+                progress: percent,
+                transferred,
+                total,
+                bytesPerSecond,
+                etaSeconds,
+                error: null
+            });
 
             const window = getWindow();
             if (window && !window.isDestroyed()) {
@@ -100,6 +124,10 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
                 status: 'downloaded',
                 availableVersion: info?.version || state.availableVersion,
                 progress: 100,
+                transferred: state.total || state.transferred,
+                total: state.total,
+                bytesPerSecond: 0,
+                etaSeconds: 0,
                 error: null
             });
         });
@@ -143,7 +171,15 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
         if (downloadInProgress || state.status !== 'available') return getState();
 
         downloadInProgress = true;
-        setState({ status: 'downloading', progress: 0, error: null });
+        setState({
+            status: 'downloading',
+            progress: 0,
+            transferred: 0,
+            total: 0,
+            bytesPerSecond: 0,
+            etaSeconds: null,
+            error: null
+        });
 
         try {
             await autoUpdater.downloadUpdate();
