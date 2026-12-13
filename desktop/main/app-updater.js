@@ -1,10 +1,23 @@
 'use strict';
 
 const { autoUpdater } = require('electron-updater');
+const fs = require('fs');
+const path = require('path');
 
 module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrustedMainFrame }) {
+    const preferencesPath = path.join(app.getPath('userData'), 'app-updater-preferences.json');
+    let autoDownloadEnabled = false;
+
+    try {
+        const preferences = JSON.parse(fs.readFileSync(preferencesPath, 'utf8'));
+        autoDownloadEnabled = preferences.autoDownloadEnabled === true;
+    } catch (error) {
+        // Отсутствующий или повреждённый файл настроек означает безопасный режим: авто-загрузка выключена.
+    }
+
     const state = {
         currentVersion: app.getVersion(),
+        autoDownloadEnabled,
         status: 'idle',
         availableVersion: null,
         progress: 0,
@@ -50,6 +63,12 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
             const window = getWindow();
             if (info?.version && window && !window.isDestroyed()) {
                 window.webContents.send('lampa-desktop:app-update-available', { version: info.version });
+            }
+
+            if (autoDownloadEnabled) {
+                downloadUpdate().catch((error) => {
+                    console.warn('[Updater] Не удалось автоматически скачать обновление:', error);
+                });
             }
         });
 
@@ -138,6 +157,32 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
         return getState();
     }
 
+    function setAutoDownloadEnabled(enabled) {
+        autoDownloadEnabled = enabled === true;
+        state.autoDownloadEnabled = autoDownloadEnabled;
+
+        try {
+            fs.mkdirSync(path.dirname(preferencesPath), { recursive: true });
+            fs.writeFileSync(preferencesPath, JSON.stringify({ autoDownloadEnabled }, null, 2), 'utf8');
+        } catch (error) {
+            console.warn('[Updater] Не удалось сохранить настройки автообновления:', error);
+            autoDownloadEnabled = false;
+            state.autoDownloadEnabled = false;
+            setState({ error: 'Не удалось сохранить настройку автоматической загрузки обновлений.' });
+            return getState();
+        }
+
+        setState({ autoDownloadEnabled });
+
+        if (autoDownloadEnabled && state.status === 'available') {
+            downloadUpdate().catch((error) => {
+                console.warn('[Updater] Не удалось автоматически скачать обновление:', error);
+            });
+        }
+
+        return getState();
+    }
+
     function installUpdate() {
         if (state.status !== 'downloaded') return getState();
 
@@ -159,6 +204,11 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
     ipcMain.handle('lampa-desktop:app-updater-download', async (event) => {
         if (!isTrustedMainFrame(event)) return null;
         return downloadUpdate();
+    });
+
+    ipcMain.handle('lampa-desktop:app-updater-auto-download', (event, enabled) => {
+        if (!isTrustedMainFrame(event)) return null;
+        return setAutoDownloadEnabled(enabled);
     });
 
     ipcMain.handle('lampa-desktop:app-updater-install', (event) => {
