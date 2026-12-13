@@ -85,7 +85,7 @@ if (process.platform === 'win32') {
 
     function dispatchUpdateToast(type, version) {
         document.dispatchEvent(new CustomEvent('lampa-desktop-update-toast', {
-            detail: { type, version }
+            detail: JSON.stringify({ type, version })
         }));
     }
 
