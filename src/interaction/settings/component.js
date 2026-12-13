@@ -6,6 +6,7 @@ import Platform from '../../core/platform.js'
 import Api from './api'
 import Storage from '../../core/storage/storage'
 import Lang from '../../core/lang'
+import Modal from '../../interaction/modal'
 
 function Component(name, component_params = {}){
     let scrl = new Scroll({mask: true, over:true, step: 200})
@@ -263,143 +264,43 @@ function Component(name, component_params = {}){
 
     function confirmTorrServerUninstall() {
         return new Promise(resolve => {
-            const styleId = 'lampa-next-torrserver-confirm-style';
-            if (!document.getElementById(styleId)) {
-                const style = document.createElement('style');
-                style.id = styleId;
-                style.textContent = `
-                    .lampa-next-confirm-overlay {
-                        position: fixed; inset: 0; z-index: 100000;
-                        display: flex; align-items: center; justify-content: center;
-                        padding: 24px; background: rgba(0, 0, 0, .3);
-                        -webkit-backdrop-filter: blur(1.6em);
-                        backdrop-filter: blur(1.6em);
-                        animation: lampa-next-confirm-fade .14s ease-out;
-                    }
-                    .lampa-next-confirm {
-                        width: min(37em, 100%); box-sizing: border-box;
-                        padding: 1.5em; border-radius: 1em;
-                        color: #fff; background: #262829;
-                        background: rgba(70, 70, 70, .3);
-                        -webkit-backdrop-filter: blur(1.6em);
-                        backdrop-filter: blur(1.6em);
-                        font-family: "SegoeUI", sans-serif; outline: none;
-                    }
-                    .lampa-next-confirm__title { margin: 0 0 .7em; font-size: 1.5em; font-weight: 300; }
-                    .lampa-next-confirm__text { margin: 0; color: #fff; font-size: 1em; line-height: 1.4; font-weight: 300; }
-                    .lampa-next-confirm__note {
-                        margin-top: 1em; padding: .8em 1em; border-radius: .3em;
-                        color: rgba(255,255,255,.72); background: rgba(255,255,255,.1);
-                        font-size: .9em; line-height: 1.4;
-                    }
-                    .lampa-next-confirm__actions { display: flex; justify-content: flex-end; gap: .7em; margin-top: 1.5em; }
-                    .lampa-next-confirm__button {
-                        min-width: 6em; padding: .8em 1.1em; border: 0; border-radius: .7em;
-                        color: #fff; background: rgba(255,255,255,.1); font: inherit;
-                        font-size: 1em; cursor: pointer; transition: background .12s;
-                    }
-                    .lampa-next-confirm__button:hover { background: rgba(255,255,255,.2); }
-                    .lampa-next-confirm__button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-                    .lampa-next-confirm__button--danger { color: #000; background: #fff; }
-                    .lampa-next-confirm__button--danger:hover { color: #000; background: #e8e8e8; }
-                    @keyframes lampa-next-confirm-fade { from { opacity: 0; } to { opacity: 1; } }
-                    @media (prefers-reduced-motion: reduce) {
-                        .lampa-next-confirm-overlay { animation: none; }
-                        .lampa-next-confirm__button { transition: none; }
-                    }
-                    @media (max-width: 480px) {
-                        .lampa-next-confirm { padding: 22px; }
-                        .lampa-next-confirm__actions { flex-direction: column-reverse; }
-                        .lampa-next-confirm__button { width: 100%; }
-                    }
-                `;
-                document.head.appendChild(style);
+            let settled = false
+
+            const finish = confirmed => {
+                if (settled) return
+                settled = true
+
+                Modal.close()
+                // Возвращаем именно контроллер компонента настроек, чтобы
+                // Lampa восстановила его коллекцию и текущий пункт фокуса.
+                Controller.toggle('settings_component')
+
+                resolve(confirmed)
             }
 
-            const overlay = document.createElement('div');
-            overlay.className = 'lampa-next-confirm-overlay';
-            overlay.innerHTML = `
-                <section class="lampa-next-confirm" role="alertdialog" aria-modal="true"
-                    aria-labelledby="lampa-next-confirm-title" aria-describedby="lampa-next-confirm-text" tabindex="-1">
-                    <h2 class="lampa-next-confirm__title" id="lampa-next-confirm-title">Удаление TorrServer GST</h2>
-                    <p class="lampa-next-confirm__text" id="lampa-next-confirm-text">Удалить исполняемый файл TorrServer GST?</p>
-                    <div class="lampa-next-confirm__note">Папки <b>config</b> и <b>data</b> останутся на компьютере. Их можно удалить вручную.</div>
-                    <div class="lampa-next-confirm__actions">
-                        <button class="lampa-next-confirm__button selector" type="button" data-action="cancel">Отмена</button>
-                        <button class="lampa-next-confirm__button lampa-next-confirm__button--danger selector" type="button" data-action="confirm">Удалить</button>
-                    </div>
-                </section>
-            `;
+            const content = $('<div class="lampa-next-confirm-content"></div>')
+            content.append('<p>Удалить исполняемый файл TorrServer GST?</p>')
+            content.append('<div class="lampa-next-confirm__note">Папки <b>config</b> и <b>data</b> останутся на компьютере. Их можно удалить вручную.</div>')
 
-            const previousFocus = document.activeElement;
-            const cancelButton = overlay.querySelector('[data-action="cancel"]');
-            const confirmButton = overlay.querySelector('[data-action="confirm"]');
-            const controllerName = 'lampa_next_torrserver_confirm';
-            let settled = false;
-            let controllerWindow = null;
-
-            // Регистрируем диалог как верхний контроллер Lampa, чтобы навигация
-            // не продолжалась в настройках, расположенных под затемнением.
-            Controller.add(controllerName, {
-                toggle: () => {
-                    Controller.collectionSet(overlay);
-                    Controller.collectionFocus(cancelButton, overlay);
-                },
-                up: () => Navigator.move('up'),
-                down: () => Navigator.move('down'),
-                left: () => Navigator.move('left'),
-                right: () => Navigator.move('right'),
-                enter: () => {
-                    const focused = document.activeElement;
-                    if (focused === cancelButton || focused === confirmButton) focused.click();
-                },
-                back: () => close(false)
-            });
-
-            function close(confirmed) {
-                if (settled) return;
-                settled = true;
-                document.removeEventListener('keydown', onKeyDown, true);
-                overlay.remove();
-                if (controllerWindow) {
-                    Controller.windowClose(controllerWindow);
-                    controllerWindow = null;
-                }
-                if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
-                resolve(confirmed);
-            }
-
-            function onKeyDown(event) {
-                if (event.key === 'Escape') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    close(false);
-                }
-                else if (event.key === 'Tab') {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    (document.activeElement === cancelButton ? confirmButton : cancelButton).focus();
-                }
-                else if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                }
-                else if (event.key === 'Enter' || event.key === ' ') {
-                    event.stopPropagation();
-                }
-            }
-
-            cancelButton.addEventListener('click', () => close(false));
-            confirmButton.addEventListener('click', () => close(true));
-            overlay.addEventListener('click', event => {
-                if (event.target === overlay) close(false);
-            });
-            document.addEventListener('keydown', onKeyDown, true);
-            document.body.appendChild(overlay);
-            controllerWindow = Controller.windowOpen(controllerName, () => document.body.contains(overlay));
-            Controller.toggle(controllerName);
-            cancelButton.focus();
-        });
+            Modal.open({
+                title: 'Удаление TorrServer GST',
+                html: content,
+                size: 'small',
+                align: 'center',
+                overlay: true,
+                buttons: [
+                    {
+                        name: 'Отмена',
+                        onSelect: () => finish(false)
+                    },
+                    {
+                        name: 'Удалить',
+                        onSelect: () => finish(true)
+                    }
+                ],
+                onBack: () => finish(false)
+            })
+        })
     }
 
     async function runTorrServerManagerAction(name) {
