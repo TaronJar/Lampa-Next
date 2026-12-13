@@ -50,7 +50,7 @@ module.exports = function initializeAppUpdater({ app, ipcMain, getWindow, isTrus
 
     if (app.isPackaged && process.platform === 'win32') {
         autoUpdater.autoDownload = false;
-        autoUpdater.autoInstallOnAppQuit = false;
+        autoUpdater.autoInstallOnAppQuit = true;
 
         autoUpdater.on('checking-for-update', () => {
             setState({ status: 'checking', error: null });
