@@ -17,6 +17,7 @@ function Component(name, component_params = {}){
     let torrServerInstallButtonsDisabled = false
     let managerRefreshId = 0
     let managerInitialFocusPending = !component_params.focus_name && typeof component_params.last_index === 'undefined'
+    let aboutInitialFocusPending = name === 'lampa_next_about'
     let removeProgressListener = null
 
     function syncTorrServerConnection(running, port) {
@@ -45,7 +46,15 @@ function Component(name, component_params = {}){
     function updateScroll(){
         comp.find('.selector').unbind('hover:focus').on('hover:focus',(e)=>{
             last = e.target
-    
+
+            // На странице «О Lampa Next» первый пункт навигации находится
+            // ниже вводного описания. Не прокручиваем страницу к нему при
+            // первоначальном фокусе, иначе верхний блок сразу обрезается.
+            if (aboutInitialFocusPending) {
+                aboutInitialFocusPending = false
+                return
+            }
+
             scrl.update($(e.target),true)
         }).unbind('hover:hover hover:touch').on('hover:hover hover:touch',(e)=>{
             last = e.target
