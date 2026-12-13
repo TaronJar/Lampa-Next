@@ -276,38 +276,36 @@ function Component(name, component_params = {}){
                         animation: lampa-next-confirm-fade .14s ease-out;
                     }
                     .lampa-next-confirm {
-                        width: min(400px, 100%); box-sizing: border-box;
-                        padding: 24px; border-radius: 12px;
+                        width: min(380px, 100%); box-sizing: border-box;
+                        padding: 22px; border-radius: 10px;
                         color: var(--color-white, #f5f5f5);
-                        background: rgba(30, 32, 36, .76);
-                        -webkit-backdrop-filter: blur(22px) saturate(145%);
-                        backdrop-filter: blur(22px) saturate(145%);
-                        border: 1px solid rgba(255,255,255,.14);
-                        box-shadow: 0 16px 48px rgba(0,0,0,.3);
+                        background: rgba(25, 27, 30, .78);
+                        -webkit-backdrop-filter: blur(18px) saturate(125%);
+                        backdrop-filter: blur(18px) saturate(125%);
+                        border: 1px solid rgba(255,255,255,.12);
+                        box-shadow: 0 14px 40px rgba(0,0,0,.28);
                         font-family: inherit; outline: none;
-                        animation: lampa-next-confirm-pop .16s ease-out;
                     }
-                    .lampa-next-confirm__title { margin: 0 0 9px; font-size: 1.18em; font-weight: 600; }
-                    .lampa-next-confirm__text { margin: 0; color: rgba(255,255,255,.76); font-size: .94em; line-height: 1.5; }
+                    .lampa-next-confirm__title { margin: 0 0 8px; font-size: 1.08em; font-weight: 600; }
+                    .lampa-next-confirm__text { margin: 0; color: rgba(255,255,255,.76); font-size: .92em; line-height: 1.5; }
                     .lampa-next-confirm__note {
-                        margin-top: 13px; padding: 10px 12px; border-radius: 7px;
-                        color: rgba(255,255,255,.68); background: rgba(255,255,255,.065);
-                        font-size: .84em; line-height: 1.45;
+                        margin-top: 12px; padding: 9px 11px; border-radius: 6px;
+                        color: rgba(255,255,255,.68); background: rgba(255,255,255,.055);
+                        font-size: .82em; line-height: 1.45;
                     }
-                    .lampa-next-confirm__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+                    .lampa-next-confirm__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
                     .lampa-next-confirm__button {
-                        min-width: 92px; padding: 9px 15px; border: 1px solid rgba(255,255,255,.1); border-radius: 7px;
-                        color: inherit; background: rgba(255,255,255,.075); font: inherit;
-                        font-size: .9em; cursor: pointer; transition: background .12s;
+                        min-width: 88px; padding: 8px 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 6px;
+                        color: inherit; background: rgba(255,255,255,.065); font: inherit;
+                        font-size: .88em; cursor: pointer; transition: background .12s;
                     }
-                    .lampa-next-confirm__button:hover { background: rgba(255,255,255,.14); }
-                    .lampa-next-confirm__button:focus-visible { outline: 2px solid rgba(255,255,255,.8); outline-offset: 3px; }
-                    .lampa-next-confirm__button--danger { color: #fff; background: rgba(190, 55, 55, .88); border-color: rgba(255,110,110,.25); }
-                    .lampa-next-confirm__button--danger:hover { background: rgba(210, 62, 62, .96); }
+                    .lampa-next-confirm__button:hover { background: rgba(255,255,255,.12); }
+                    .lampa-next-confirm__button:focus-visible { outline: 2px solid rgba(255,255,255,.75); outline-offset: 3px; }
+                    .lampa-next-confirm__button--danger { color: #fff; background: rgba(170, 48, 48, .82); border-color: rgba(255,110,110,.2); }
+                    .lampa-next-confirm__button--danger:hover { background: rgba(190, 55, 55, .92); }
                     @keyframes lampa-next-confirm-fade { from { opacity: 0; } to { opacity: 1; } }
-                    @keyframes lampa-next-confirm-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
                     @media (prefers-reduced-motion: reduce) {
-                        .lampa-next-confirm-overlay, .lampa-next-confirm { animation: none; }
+                        .lampa-next-confirm-overlay { animation: none; }
                         .lampa-next-confirm__button { transition: none; }
                     }
                     @media (max-width: 480px) {
