@@ -280,7 +280,7 @@ function Component(name, component_params = {}){
 
             const content = $('<div class="lampa-next-confirm-content"></div>')
             content.append('<p>Удалить исполняемый файл TorrServer GST?</p>')
-            content.append('<div class="lampa-next-confirm__note">Папки <b>config</b> и <b>data</b> останутся на компьютере. Их можно удалить вручную.</div>')
+            content.append('<div class="lampa-next-confirm__note" style="margin-top:1em;padding:.8em 1em;border-radius:.3em;color:rgba(255,255,255,.72);background:rgba(255,255,255,.1);font-size:.9em;line-height:1.4">Папки <b>config</b> и <b>data</b> останутся на компьютере. Их можно удалить вручную.</div>')
 
             Modal.open({
                 title: 'Удаление TorrServer GST',
