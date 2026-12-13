@@ -551,14 +551,17 @@ function Component(name, component_params = {}){
         }
     }
 
-    async function runAppUpdaterAction(action) {
+    async function runAppUpdaterAction() {
         if (appUpdaterBusy || !window.lampaDesktop) return
+        const currentStatus = appUpdaterState && appUpdaterState.status
         appUpdaterBusy = true
-        updateAppUpdaterUI({ ...(appUpdaterState || {}), status: action.endsWith('check') ? 'checking' : 'downloading' })
+        updateAppUpdaterUI({
+            ...(appUpdaterState || {}),
+            status: currentStatus === 'available' ? 'downloading' : currentStatus === 'downloaded' ? 'downloaded' : 'checking'
+        })
 
         try {
             let state
-            const currentStatus = appUpdaterState && appUpdaterState.status
             if (currentStatus === 'downloaded') {
                 await window.lampaDesktop.appUpdaterInstall()
                 return
