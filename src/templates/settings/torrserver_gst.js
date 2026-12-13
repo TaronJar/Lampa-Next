@@ -7,6 +7,7 @@ let html = `<div>
             <span class="torrserver-gst-manager__status-indicator" role="status" aria-label="#{settings_server_gst_manager_loading}" title="#{settings_server_gst_manager_loading}" style="display:inline-block; width:9px; height:9px; flex:0 0 9px; border-radius:50%; background:rgba(255,255,255,.35);"></span>
         </div>
         <div class="settings-param__descr torrserver-gst-manager__updates" style="min-height:1.2em; height:1.2em; line-height:1.2em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+        <div class="settings-param__descr torrserver-gst-manager__address hide" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
     </div>
 
     <div class="settings-param torrserver-gst-manager__progress hide" data-static="true">
