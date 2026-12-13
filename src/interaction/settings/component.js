@@ -447,6 +447,14 @@ function Component(name, component_params = {}){
     let removeAppUpdaterListener = null
     let appUpdaterBusy = false
 
+    function formatAppUpdaterEta(value) {
+        const seconds = Math.max(0, Math.ceil(Number(value) || 0));
+        if (seconds < 60) return seconds + ' с';
+        const minutes = Math.floor(seconds / 60);
+        const remainder = seconds % 60;
+        return minutes + ' мин' + (remainder ? ' ' + remainder + ' с' : '');
+    }
+
     function updateAppUpdaterUI(state) {
         if (!state || !comp || name !== 'lampa_next_updates') return
         appUpdaterState = state
@@ -472,7 +480,18 @@ function Component(name, component_params = {}){
             checking: 'Связываемся с сервером релизов GitHub.',
             current: 'Новых версий пока нет.',
             available: 'Доступна версия ' + (state.availableVersion || 'новее') + (state.autoDownloadEnabled ? '. Обновление будет автоматически скачано в фоне.' : '. Скачивание начнётся только после нажатия кнопки.'),
-            downloading: 'Загружено ' + Math.round(state.progress || 0) + '%.',
+            downloading: (() => {
+                const transferred = Math.max(0, Number(state.transferred) || 0);
+                const total = Math.max(0, Number(state.total) || 0);
+                const speed = Math.max(0, Number(state.bytesPerSecond) || 0);
+                let text = 'Загружено ' + Math.round(state.progress || 0) + '% · ' +
+                    formatTorrServerBytes(transferred) + ' / ' + (total > 0 ? formatTorrServerBytes(total) : '—');
+                if (speed > 0) text += ' · ' + formatTorrServerBytes(speed) + '/с';
+                if (speed > 0 && Number.isFinite(state.etaSeconds)) {
+                    text += ' · осталось ' + formatAppUpdaterEta(state.etaSeconds);
+                }
+                return text;
+            })(),
             downloaded: 'Версия ' + (state.availableVersion || '') + ' загружена. Установка начнётся после перезапуска по вашему выбору.',
             error: state.error || 'Попробуйте проверить обновления позже.',
             unsupported: 'Запустите установленную Windows-версию приложения.'
