@@ -102,6 +102,15 @@ export default {
     settings_interface_card_poster: 'Показать постер',
     settings_interface_card_cover: 'Показать обложку',
     settings_interface_card_reactions: 'Показать реакции',
+    settings_interface_card_focus_color: 'Цвет обводки карточек',
+    settings_interface_card_focus_color_white: 'Белый',
+    settings_interface_card_focus_color_blue: 'Синий',
+    settings_interface_card_focus_color_cyan: 'Бирюзовый',
+    settings_interface_card_focus_color_purple: 'Фиолетовый',
+    settings_interface_card_focus_color_green: 'Зелёный',
+    settings_interface_card_focus_color_orange: 'Оранжевый',
+    settings_interface_card_focus_color_pink: 'Розовый',
+    settings_interface_card_focus_color_red: 'Красный',
     settings_interface_glass: 'Стекло',
     settings_interface_glass_descr: 'Показывать интерфейс в стекловидном стиле',
     settings_interface_glass_opacity: 'Прозрачность стекла',
@@ -120,9 +129,6 @@ export default {
     settings_main_torrserver: 'TorrServer',
     settings_main_plugins: 'Расширения',
     settings_main_rest: 'Остальное',
-
-    settings_lampa_next_interface_descr: 'Раздел для будущих улучшений внешнего вида и элементов управления.',
-
 
     settings_rest_start: 'Стартовая страница',
     settings_rest_start_descr: 'С какой страницы начинать при запуске',
