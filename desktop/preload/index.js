@@ -79,28 +79,27 @@ if (process.platform === 'win32') {
 
     let lastAvailableToastVersion = '';
     let lastDownloadedToastVersion = '';
+    let notificationsReady = false;
+    let pendingAvailableUpdate = '';
+    let pendingDownloadedUpdate = '';
+
+    function dispatchUpdateToast(type, version) {
+        document.dispatchEvent(new CustomEvent('lampa-desktop-update-toast', {
+            detail: { type, version }
+        }));
+    }
 
     function flushPendingUpdateToasts() {
-        if (!window.lampaDesktopNotificationsReady || !window.Lampa || !window.Lampa.Noty) return;
+        if (!notificationsReady) return;
 
-        const availableVersion = window.lampaDesktopPendingAvailableUpdate;
-        const downloadedVersion = window.lampaDesktopPendingDownloadedUpdate;
-
-        delete window.lampaDesktopPendingAvailableUpdate;
-        delete window.lampaDesktopPendingDownloadedUpdate;
-
-        if (availableVersion) {
-            window.Lampa.Noty.show('Доступно обновление<br>Lampa Next ' + availableVersion + '. Откройте раздел «Обновления», чтобы скачать его.', {
-                style: 'glass',
-                time: 6500
-            });
+        if (pendingAvailableUpdate) {
+            dispatchUpdateToast('available', pendingAvailableUpdate);
+            pendingAvailableUpdate = '';
         }
 
-        if (downloadedVersion) {
-            window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + downloadedVersion + '. Перезапустите приложение, чтобы установить обновление.', {
-                style: 'glass',
-                time: 6500
-            });
+        if (pendingDownloadedUpdate) {
+            dispatchUpdateToast('downloaded', pendingDownloadedUpdate);
+            pendingDownloadedUpdate = '';
         }
     }
 
@@ -108,7 +107,7 @@ if (process.platform === 'win32') {
         const version = info && typeof info.version === 'string' ? info.version : '';
         if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastAvailableToastVersion) return;
         lastAvailableToastVersion = version;
-        window.lampaDesktopPendingAvailableUpdate = version;
+        pendingAvailableUpdate = version;
         flushPendingUpdateToasts();
     }
 
@@ -116,11 +115,14 @@ if (process.platform === 'win32') {
         const version = info && typeof info.version === 'string' ? info.version : '';
         if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastDownloadedToastVersion) return;
         lastDownloadedToastVersion = version;
-        window.lampaDesktopPendingDownloadedUpdate = version;
+        pendingDownloadedUpdate = version;
         flushPendingUpdateToasts();
     }
 
-    document.addEventListener('lampa-desktop-notifications-ready', flushPendingUpdateToasts);
+    document.addEventListener('lampa-desktop-notifications-ready', () => {
+        notificationsReady = true;
+        flushPendingUpdateToasts();
+    });
 
     ipcRenderer.on('lampa-desktop:app-update-available', (_event, info) => {
         showUpdateAvailableToast(info);
