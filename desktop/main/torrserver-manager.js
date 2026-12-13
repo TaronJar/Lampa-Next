@@ -172,7 +172,12 @@ function createTorrServerManager(userDataPath, shell) {
         const assetNameIndex = assetsPage.body.indexOf(ASSET_NAME);
         if (assetNameIndex < 0) throw new Error('На странице GitHub Releases не найден Windows GST-бинарник.');
 
-        const escapedName = ASSET_NAME.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\    async function getLatestRelease(force = false) {');
+        const assetLink = assetsPage.body.match(
+            /href=["']([^"']*\\/releases\\/download\\/[^"']*\\/TorrServer-gst-windows-amd64\\.exe)["']/i
+        );
+        if (!assetLink) throw new Error('Не удалось получить ссылку на Windows GST-бинарник из GitHub Releases.');
+
+    async function getLatestRelease(force = false) {');
         const assetLink = assetsPage.body.match(new RegExp(
             `href=["']([^"']*/releases/download/[^"']*/${escapedName})["']`,
             'i'
