@@ -192,6 +192,10 @@ function Component(name, component_params = {}){
         // Обновляем только текст: высота строки версии зарезервирована в шаблоне,
         // поэтому список настроек и позиция фокуса не смещаются.
         comp.find('.torrserver-gst-manager__updates').text(updates)
+        const connection = status.running && status.address ? status.address : ''
+        comp.find('.torrserver-gst-manager__address')
+            .text(connection ? Lang.translate('settings_server_gst_address') + ': ' + connection : '')
+            .toggleClass('hide', !connection)
         const canManage = status.serverType === 'none' || status.serverType === 'managed-gst'
         const primary = !status.installed
             ? 'settings_server_gst_install'
