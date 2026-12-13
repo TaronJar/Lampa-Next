@@ -474,26 +474,16 @@ function Component(name, component_params = {}){
             Params.update(autoDownloadToggle, comp.find('.selector'), comp)
         }
 
-        const statusLabels = {
-            idle: 'Проверка ещё не выполнялась',
-            checking: 'Проверяем наличие обновлений…',
-            current: 'Обновлений нет',
-            available: 'Доступно обновление',
-            downloading: 'Загрузка обновления…',
-            downloaded: 'Обновление готово к установке',
-            error: 'Не удалось выполнить проверку или обновление',
-            unsupported: 'Проверка доступна только в установленной версии Windows'
-        }
         const details = {
-            idle: 'Нажмите кнопку ниже, чтобы проверить наличие новой версии.',
-            checking: 'Связываемся с сервером релизов GitHub.',
+            idle: 'Нажмите кнопку ниже, чтобы проверить обновление.',
+            checking: 'Проверяем наличие обновления…',
             current: '',
-            available: 'Доступна версия ' + (state.availableVersion || 'новее') + (state.autoDownloadEnabled ? '. Обновление будет автоматически скачано в фоне.' : '. Скачивание начнётся только после нажатия кнопки.'),
+            available: '',
             downloading: (() => {
                 const transferred = Math.max(0, Number(state.transferred) || 0);
                 const total = Math.max(0, Number(state.total) || 0);
                 const speed = Math.max(0, Number(state.bytesPerSecond) || 0);
-                let text = 'Загружено ' + Math.round(state.progress || 0) + '% · ' +
+                let text = 'Загрузка: ' + Math.round(state.progress || 0) + '% · ' +
                     formatTorrServerBytes(transferred) + ' / ' + (total > 0 ? formatTorrServerBytes(total) : '—');
                 if (speed > 0) text += ' · ' + formatTorrServerBytes(speed) + '/с';
                 if (speed > 0 && Number.isFinite(state.etaSeconds)) {
@@ -501,20 +491,18 @@ function Component(name, component_params = {}){
                 }
                 return text;
             })(),
-            downloaded: 'Версия ' + (state.availableVersion || '') + ' загружена. Установка начнётся автоматически при закрытии приложения. Можно также нажать «Перезапустить и установить».',
-            error: state.error || 'Попробуйте проверить обновления позже.',
+            downloaded: 'Обновление загружено. Оно установится при закрытии приложения или после нажатия кнопки ниже.',
+            error: state.error || 'Не удалось проверить обновление. Попробуйте позже.',
             unsupported: 'Запустите установленную Windows-версию приложения.'
         }
 
         comp.find('.lampa-next-updater__version')
             .text(state.currentVersion || '—')
-            .css('color', '#f5c451')
-        const availableVersion = comp.find('.lampa-next-updater__available-version')
-        availableVersion
-            .text(state.availableVersion ? 'Доступная версия: ' + state.availableVersion : '')
+            .css('color', '#ffeb3b')
+        comp.find('.lampa-next-updater__available-version')
+            .text(state.availableVersion ? '  →  ' + state.availableVersion : '')
             .css('color', '#4ade80')
             .toggleClass('hide', !state.availableVersion)
-        comp.find('.lampa-next-updater__status').text(statusLabels[state.status] || statusLabels.idle)
         comp.find('.lampa-next-updater__details').text(details[state.status] || '')
         comp.find('.lampa-next-updater__progress').toggleClass('hide', state.status !== 'downloading')
         const progressPercent = Math.max(0, Math.min(100, Number(state.progress) || 0))
@@ -524,9 +512,23 @@ function Component(name, component_params = {}){
             .attr('aria-valuetext', progressPercent + '%')
 
         const busy = state.status === 'checking' || state.status === 'downloading' || appUpdaterBusy
-        comp.find('[data-name="lampa_next_app_update_check"]').toggleClass('hide', busy || state.status === 'unsupported' || state.status === 'available' || state.status === 'downloaded')
-        comp.find('[data-name="lampa_next_app_update_download"]').toggleClass('hide', state.status !== 'available' || busy)
-        comp.find('[data-name="lampa_next_app_update_install"]').toggleClass('hide', state.status !== 'downloaded')
+        const actionButton = comp.find('[data-name="lampa_next_app_update_action"]')
+        const actionLabel = state.status === 'downloaded'
+            ? 'Перезапустить и установить'
+            : state.status === 'available'
+                ? 'Скачать обновление'
+                : state.status === 'checking'
+                    ? 'Проверка обновления…'
+                    : state.status === 'downloading'
+                        ? 'Загрузка обновления…'
+                        : state.status === 'unsupported'
+                            ? 'Обновление недоступно'
+                            : 'Проверить обновление'
+        actionButton.find('.settings-param__name').text(actionLabel)
+        actionButton.toggleClass('hide', state.status === 'unsupported')
+        actionButton.toggleClass('lampa-next-updater__action--busy', busy)
+        actionButton.attr('aria-disabled', busy ? 'true' : 'false')
+        actionButton.css('pointer-events', busy ? 'none' : '')
 
         // Асинхронное обновление состояния может скрыть кнопку, на которой сейчас фокус.
         // Переносим фокус на доступное действие, сохраняя навигацию Lampa Controller.
@@ -556,12 +558,13 @@ function Component(name, component_params = {}){
 
         try {
             let state
-            if (action === 'lampa_next_app_update_check') state = await window.lampaDesktop.appUpdaterCheck()
-            else if (action === 'lampa_next_app_update_download') state = await window.lampaDesktop.appUpdaterDownload()
-            else if (action === 'lampa_next_app_update_install') {
+            const currentStatus = appUpdaterState && appUpdaterState.status
+            if (currentStatus === 'downloaded') {
                 await window.lampaDesktop.appUpdaterInstall()
                 return
             }
+            else if (currentStatus === 'available') state = await window.lampaDesktop.appUpdaterDownload()
+            else state = await window.lampaDesktop.appUpdaterCheck()
             updateAppUpdaterUI(state)
         } catch (error) {
             updateAppUpdaterUI({ ...(appUpdaterState || {}), status: 'error', error: error.message })
@@ -587,8 +590,8 @@ function Component(name, component_params = {}){
             }
         }
 
-        if (name === 'lampa_next_updates' && event.name.indexOf('lampa_next_app_update_') === 0) {
-            runAppUpdaterAction(event.name)
+        if (name === 'lampa_next_updates' && event.name === 'lampa_next_app_update_action') {
+            if (!appUpdaterBusy) runAppUpdaterAction(event.name)
             return
         }
 
@@ -783,24 +786,19 @@ function Component(name, component_params = {}){
                 </div>
                 <div class="settings-param">
                     <div class="settings-param__name">Установленная версия</div>
-                    <div class="settings-param__descr lampa-next-updater__version" style="color:#f5c451">Загрузка...</div>
+                    <div class="settings-param__descr" style="display:flex;align-items:center;gap:.45em">
+                        <span class="lampa-next-updater__version" style="color:#ffeb3b">Загрузка...</span>
+                        <span class="lampa-next-updater__available-version hide" style="color:#4ade80"></span>
+                    </div>
                 </div>
-                <div class="settings-param hide lampa-next-updater__available-version"></div>
                 <div class="settings-param">
-                    <div class="settings-param__name lampa-next-updater__status" role="status" aria-live="polite">Проверка ещё не выполнялась</div>
-                    <div class="settings-param__descr lampa-next-updater__details"></div>
+                    <div class="settings-param__descr lampa-next-updater__details" role="status" aria-live="polite"></div>
                     <div class="lampa-next-updater__progress hide" style="height:6px;margin-top:12px;border-radius:.3em;background:rgba(255,255,255,.1);overflow:hidden">
                         <div class="lampa-next-updater__progress-bar" role="progressbar" aria-label="Загрузка обновления Lampa Next" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:100%;width:0;background:#fff;transition:width .2s ease"></div>
                     </div>
                 </div>
-                <div class="settings-param selector settings-param--button" data-name="lampa_next_app_update_check" data-static="true" data-type="button">
-                    <div class="settings-param__name">Проверить наличие обновлений</div>
-                </div>
-                <div class="settings-param selector settings-param--button hide" data-name="lampa_next_app_update_download" data-static="true" data-type="button">
-                    <div class="settings-param__name">Скачать обновление</div>
-                </div>
-                <div class="settings-param selector settings-param--button hide" data-name="lampa_next_app_update_install" data-static="true" data-type="button">
-                    <div class="settings-param__name">Перезапустить и установить</div>
+                <div class="settings-param selector settings-param--button" data-name="lampa_next_app_update_action" data-static="true" data-type="button">
+                    <div class="settings-param__name">Проверить обновление</div>
                 </div>
             `)
 
