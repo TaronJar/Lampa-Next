@@ -28,7 +28,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
           fetch-depth: 0
 
       - name: Set up Node.js
@@ -187,7 +187,7 @@ jobs:
 
           if ($release.isDraft) {
             Write-Host "All required assets are present. Publishing draft release $tag."
-            gh release edit "$tag" --draft=false --title "Lampa Next $tag" --notes-file release-notes.md
+            gh release edit "$tag" --draft=false
             if ($LASTEXITCODE -ne 0) {
               throw "Failed to publish release $tag."
             }
