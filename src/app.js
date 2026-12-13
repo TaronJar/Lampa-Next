@@ -388,17 +388,7 @@ function initClass(){
         Timer
     }
 
-    if(window.lampaDesktopPendingAvailableUpdate){
-        const version = window.lampaDesktopPendingAvailableUpdate
-        delete window.lampaDesktopPendingAvailableUpdate
-        showDesktopUpdateNotification(version)
-    }
 
-    if(window.lampaDesktopPendingDownloadedUpdate){
-        const version = window.lampaDesktopPendingDownloadedUpdate
-        delete window.lampaDesktopPendingDownloadedUpdate
-        showDesktopUpdateNotification(version, true)
-    }
 }
 
 /**
@@ -410,6 +400,10 @@ function prepareApp(){
     LoadingProgress.init()
 
     document.body.append(Noty.render())
+
+    // Уведомления обновления можно показывать только после создания DOM-контейнера Noty.
+    window.lampaDesktopNotificationsReady = true
+    document.dispatchEvent(new Event('lampa-desktop-notifications-ready'))
 
     Platform.init()
 
