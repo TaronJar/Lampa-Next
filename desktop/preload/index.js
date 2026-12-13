@@ -77,50 +77,22 @@ if (process.platform === 'win32') {
         close: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>'
     };
 
-    let updateToastTimer = null;
     let lastToastVersion = '';
 
     function showUpdateToast(info) {
         const version = info && typeof info.version === 'string' ? info.version : '';
-        if (!version || version === lastToastVersion) return;
+        if (!/^\\d+(?:\\.\\d+){1,3}(?:[-+][\\w.-]+)?$/.test(version) || version === lastToastVersion) return;
         lastToastVersion = version;
 
-        const show = () => {
-            if (!document.documentElement) return;
-
-            let toast = document.getElementById('lampa-desktop-update-toast');
-            if (!toast) {
-                toast = document.createElement('div');
-                toast.id = 'lampa-desktop-update-toast';
-                toast.className = 'lampa-desktop-update-toast';
-                toast.setAttribute('role', 'status');
-                toast.setAttribute('aria-live', 'polite');
-
-                const title = document.createElement('span');
-                title.className = 'lampa-desktop-update-toast__title';
-                title.textContent = 'Обновление загружено';
-
-                const detail = document.createElement('span');
-                detail.className = 'lampa-desktop-update-toast__version';
-                detail.dataset.role = 'version';
-
-                toast.appendChild(title);
-                toast.appendChild(detail);
-                document.documentElement.appendChild(toast);
-            }
-
-            toast.querySelector('[data-role="version"]').textContent = 'Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.';
-            toast.classList.remove('is-visible');
-            requestAnimationFrame(() => toast.classList.add('is-visible'));
-
-            clearTimeout(updateToastTimer);
-            updateToastTimer = setTimeout(() => {
-                toast.classList.remove('is-visible');
-            }, 6500);
-        };
-
-        if (document.documentElement && document.body) show();
-        else document.addEventListener('DOMContentLoaded', show, { once: true });
+        if (window.Lampa && window.Lampa.Noty) {
+            window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.', {
+                style: 'glass',
+                time: 6500
+            });
+        }
+        else {
+            window.lampaDesktopPendingUpdate = version;
+        }
     }
 
     ipcRenderer.on('lampa-desktop:app-updater-state', (_event, state) => {
@@ -140,52 +112,6 @@ if (process.platform === 'win32') {
             style = document.createElement('style');
             style.id = 'lampa-desktop-layout';
             style.textContent = `
-                .lampa-desktop-update-toast {
-                    position: fixed;
-                    top: 48px;
-                    right: 18px;
-                    z-index: 100000;
-                    width: min(340px, calc(100vw - 36px));
-                    box-sizing: border-box;
-                    padding: 1em 1.2em;
-                    border: 0;
-                    border-radius: .3em;
-                    color: #fff;
-                    background: #262829;
-                    background: rgba(70, 70, 70, .3);
-                    -webkit-backdrop-filter: blur(1.6em);
-                    backdrop-filter: blur(1.6em);
-                    font: 13px/1.4 "SegoeUI", sans-serif;
-                    opacity: 0;
-                    visibility: hidden;
-                    transform: translate3d(12px, -5px, 0);
-                    transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
-                    pointer-events: none;
-                }
-
-                .lampa-desktop-update-toast.is-visible {
-                    opacity: 1;
-                    visibility: visible;
-                    transform: translate3d(0, 0, 0);
-                }
-
-                .lampa-desktop-update-toast__title {
-                    display: block;
-                    margin-bottom: .2em;
-                    font-weight: 400;
-                }
-
-                .lampa-desktop-update-toast__version {
-                    color: #d8c39a;
-                }
-
-                @media (prefers-reduced-motion: reduce) {
-                    .lampa-desktop-update-toast {
-                        transition: none;
-                        transform: none;
-                    }
-                }
-
                 .lampa-desktop-titlebar {
                     position: fixed;
                     top: 0;
@@ -412,8 +338,6 @@ if (process.platform === 'win32') {
 
         root.classList.toggle('lampa-desktop--fullscreen', isFullscreen);
     }
-
-    desktopApi.onAppUpdateAvailable(showUpdateToast);
 
     installDesktopLayout();
 
