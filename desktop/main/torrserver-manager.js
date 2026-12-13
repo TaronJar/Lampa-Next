@@ -599,7 +599,9 @@ function createTorrServerManager(userDataPath, shell) {
             updateAvailable: false,
             updatesChecked: false,
             autoStart: state.autoStart,
+            host: HOST,
             port: PORT,
+            address: `http://${HOST}:${PORT}`,
             directory: rootPath,
             logPath,
             updateError: ''
