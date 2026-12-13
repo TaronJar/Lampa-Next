@@ -140,16 +140,15 @@ if (process.platform === 'win32') {
                     z-index: 100000;
                     width: min(340px, calc(100vw - 36px));
                     box-sizing: border-box;
-                    padding: 13px 16px;
-                    border: 1px solid rgba(255, 255, 255, 0.12);
-                    border-left: 2px solid rgba(114, 167, 255, 0.82);
-                    border-radius: 8px;
-                    color: #f4f5f6;
-                    background: rgba(27, 29, 32, 0.76);
-                    -webkit-backdrop-filter: blur(18px) saturate(125%);
-                    backdrop-filter: blur(18px) saturate(125%);
-                    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.26);
-                    font: 13px/1.4 "Segoe UI", sans-serif;
+                    padding: 1em 1.2em;
+                    border: 0;
+                    border-radius: .3em;
+                    color: #fff;
+                    background: #262829;
+                    background: rgba(70, 70, 70, .3);
+                    -webkit-backdrop-filter: blur(1.6em);
+                    backdrop-filter: blur(1.6em);
+                    font: 13px/1.4 "SegoeUI", sans-serif;
                     opacity: 0;
                     visibility: hidden;
                     transform: translate3d(12px, -5px, 0);
@@ -165,12 +164,12 @@ if (process.platform === 'win32') {
 
                 .lampa-desktop-update-toast__title {
                     display: block;
-                    margin-bottom: 2px;
-                    font-weight: 600;
+                    margin-bottom: .2em;
+                    font-weight: 400;
                 }
 
                 .lampa-desktop-update-toast__version {
-                    color: rgba(244, 245, 246, 0.72);
+                    color: #d8c39a;
                 }
 
                 @media (prefers-reduced-motion: reduce) {
