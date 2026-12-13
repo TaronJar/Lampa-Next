@@ -194,7 +194,7 @@ function Component(name, component_params = {}){
         comp.find('.torrserver-gst-manager__updates').text(updates)
         const connection = status.running && status.address ? status.address : ''
         comp.find('.torrserver-gst-manager__address')
-            .text(connection ? 'Адрес' + ': ' + connection : '')
+            .text(connection ? 'Адрес веб-интерфейса TorrServer: ' + connection : '')
             .toggleClass('hide', !connection)
         const canManage = status.serverType === 'none' || status.serverType === 'managed-gst'
         const primary = !status.installed
