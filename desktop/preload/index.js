@@ -80,37 +80,47 @@ if (process.platform === 'win32') {
     let lastAvailableToastVersion = '';
     let lastDownloadedToastVersion = '';
 
-    function showUpdateAvailableToast(info) {
-        const version = info && typeof info.version === 'string' ? info.version : '';
-        if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastAvailableToastVersion) return;
-        lastAvailableToastVersion = version;
+    function flushPendingUpdateToasts() {
+        if (!window.lampaDesktopNotificationsReady || !window.Lampa || !window.Lampa.Noty) return;
 
-        if (window.Lampa && window.Lampa.Noty) {
-            window.Lampa.Noty.show('Доступно обновление<br>Lampa Next ' + version + '. Откройте раздел «Обновления», чтобы скачать его.', {
+        const availableVersion = window.lampaDesktopPendingAvailableUpdate;
+        const downloadedVersion = window.lampaDesktopPendingDownloadedUpdate;
+
+        delete window.lampaDesktopPendingAvailableUpdate;
+        delete window.lampaDesktopPendingDownloadedUpdate;
+
+        if (availableVersion) {
+            window.Lampa.Noty.show('Доступно обновление<br>Lampa Next ' + availableVersion + '. Откройте раздел «Обновления», чтобы скачать его.', {
                 style: 'glass',
                 time: 6500
             });
         }
-        else {
-            window.lampaDesktopPendingAvailableUpdate = version;
+
+        if (downloadedVersion) {
+            window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + downloadedVersion + '. Перезапустите приложение, чтобы установить обновление.', {
+                style: 'glass',
+                time: 6500
+            });
         }
+    }
+
+    function showUpdateAvailableToast(info) {
+        const version = info && typeof info.version === 'string' ? info.version : '';
+        if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastAvailableToastVersion) return;
+        lastAvailableToastVersion = version;
+        window.lampaDesktopPendingAvailableUpdate = version;
+        flushPendingUpdateToasts();
     }
 
     function showUpdateDownloadedToast(info) {
         const version = info && typeof info.version === 'string' ? info.version : '';
         if (!/^[0-9]+(?:[.][0-9]+){1,3}(?:[-+][A-Za-z0-9.-]+)?$/.test(version) || version === lastDownloadedToastVersion) return;
         lastDownloadedToastVersion = version;
-
-        if (window.Lampa && window.Lampa.Noty) {
-            window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.', {
-                style: 'glass',
-                time: 6500
-            });
-        }
-        else {
-            window.lampaDesktopPendingDownloadedUpdate = version;
-        }
+        window.lampaDesktopPendingDownloadedUpdate = version;
+        flushPendingUpdateToasts();
     }
+
+    document.addEventListener('lampa-desktop-notifications-ready', flushPendingUpdateToasts);
 
     ipcRenderer.on('lampa-desktop:app-update-available', (_event, info) => {
         showUpdateAvailableToast(info);
