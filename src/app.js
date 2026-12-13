@@ -272,6 +272,17 @@ if(window.lampa_settings.iptv){
     window.lampa_settings.torrents_use  = false
 }
 
+function showDesktopUpdateNotification(version){
+    if(!/^\\d+(?:\\.\\d+){1,3}(?:[-+][\\w.-]+)?$/.test(version || '')) return
+
+    if(window.Lampa && window.Lampa.Noty){
+        window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.', {
+            style: 'glass',
+            time: 6500
+        })
+    }
+}
+
 /**
  * Делаем классы доступными в глобальной области видимости
  */
@@ -371,6 +382,12 @@ function initClass(){
         Emit,
         Router,
         Timer
+    }
+
+    if(window.lampaDesktopPendingUpdate){
+        const version = window.lampaDesktopPendingUpdate
+        delete window.lampaDesktopPendingUpdate
+        showDesktopUpdateNotification(version)
     }
 }
 
