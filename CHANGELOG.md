@@ -17,6 +17,7 @@
 ### Changed
 
 ### Fixed
+- Добавлен резервный способ получения данных TorrServer GST через GitHub Releases, если GitHub API отвечает HTTP 403 или 429.
 
 ### Removed
 
