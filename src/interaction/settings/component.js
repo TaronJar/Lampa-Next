@@ -501,7 +501,7 @@ function Component(name, component_params = {}){
                 }
                 return text;
             })(),
-            downloaded: 'Версия ' + (state.availableVersion || '') + ' загружена. Установка начнётся после перезапуска по вашему выбору.',
+            downloaded: 'Версия ' + (state.availableVersion || '') + ' загружена. Установка начнётся автоматически при закрытии приложения. Можно также нажать «Перезапустить и установить».',
             error: state.error || 'Попробуйте проверить обновления позже.',
             unsupported: 'Запустите установленную Windows-версию приложения.'
         }
@@ -779,7 +779,7 @@ function Component(name, component_params = {}){
                 <div class="settings-param selector" data-type="toggle" data-name="lampa_next_auto_update">
                     <div class="settings-param__name">Автоматически скачивать обновления</div>
                     <div class="settings-param__value"></div>
-                    <div class="settings-param__descr">Новые версии будут загружаться в фоне. Установка выполняется только после вашего подтверждения.</div>
+                    <div class="settings-param__descr">Новые версии загружаются в фоне. После загрузки установка начнётся автоматически при закрытии приложения. Можно также установить обновление сразу кнопкой ниже.</div>
                 </div>
                 <div class="settings-param">
                     <div class="settings-param__name">Установленная версия</div>
