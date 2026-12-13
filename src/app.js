@@ -378,7 +378,12 @@ function initClass(){
 
 // Получаем уведомления об обновлениях из Electron preload в основном контексте Lampa.
 document.addEventListener('lampa-desktop-update-toast', (event) => {
-    const detail = event.detail || {};
+    let detail = {};
+    try {
+        detail = JSON.parse(event.detail || '{}');
+    } catch (error) {
+        return;
+    }
     const version = typeof detail.version === 'string' ? detail.version : '';
 
     if (!window.Lampa || !window.Lampa.Noty || !version) return;
