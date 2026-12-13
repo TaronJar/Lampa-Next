@@ -495,8 +495,9 @@ function init(){
     }
 
     // Вложенные разделы Lampa Next. Они не регистрируются как пункты главного меню.
-    const sections = ['content', 'security', 'interface', 'about']
+    const sections = ['content', 'security', 'interface']
     if (window.lampaDesktop && window.lampaDesktop.platform === 'win32' && window.lampaDesktop.arch === 'x64') sections.push('updates')
+    sections.push('about')
 
     sections.forEach(section => {
         const sections = {
