@@ -9532,15 +9532,11 @@ body.platform--apple_tv #orsay-keyboard.focus {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.3);
+  background-color: rgba(0, 0, 0, 0.48);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
   padding: 1.5em;
   z-index: 50;
-}
-@media screen and (max-width: 480px) {
-  .modal {
-    -webkit-backdrop-filter: blur(1em);
-            backdrop-filter: blur(1em);
-  }
 }
 .modal__content {
   background-color: #262829;
