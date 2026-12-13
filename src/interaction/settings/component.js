@@ -261,6 +261,122 @@ function Component(name, component_params = {}){
         }
     }
 
+    function confirmTorrServerUninstall() {
+        return new Promise(resolve => {
+            const styleId = 'lampa-next-torrserver-confirm-style';
+            if (!document.getElementById(styleId)) {
+                const style = document.createElement('style');
+                style.id = styleId;
+                style.textContent = `
+                    .lampa-next-confirm-overlay {
+                        position: fixed; inset: 0; z-index: 100000;
+                        display: flex; align-items: center; justify-content: center;
+                        padding: 24px; background: rgba(0, 0, 0, .72);
+                        backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+                        animation: lampa-next-confirm-fade .16s ease-out;
+                    }
+                    .lampa-next-confirm {
+                        width: min(440px, 100%); box-sizing: border-box;
+                        padding: 28px; border-radius: 16px;
+                        color: var(--color-white, #f5f5f5);
+                        background: var(--color-background, #242629);
+                        border: 1px solid rgba(255,255,255,.1);
+                        box-shadow: 0 22px 70px rgba(0,0,0,.48);
+                        font-family: inherit; outline: none;
+                        animation: lampa-next-confirm-pop .18s ease-out;
+                    }
+                    .lampa-next-confirm__icon {
+                        width: 44px; height: 44px; display: flex; align-items: center;
+                        justify-content: center; margin-bottom: 18px; border-radius: 12px;
+                        color: #ffb454; background: rgba(255,180,84,.13);
+                        font-size: 25px; font-weight: 600;
+                    }
+                    .lampa-next-confirm__title { margin: 0 0 10px; font-size: 1.35em; font-weight: 600; }
+                    .lampa-next-confirm__text { margin: 0; color: rgba(255,255,255,.72); font-size: .96em; line-height: 1.55; }
+                    .lampa-next-confirm__note {
+                        margin-top: 14px; padding: 11px 13px; border-radius: 9px;
+                        color: rgba(255,255,255,.66); background: rgba(255,255,255,.055);
+                        font-size: .86em; line-height: 1.45;
+                    }
+                    .lampa-next-confirm__actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+                    .lampa-next-confirm__button {
+                        min-width: 104px; padding: 11px 17px; border: 0; border-radius: 9px;
+                        color: inherit; background: rgba(255,255,255,.1); font: inherit;
+                        font-size: .92em; cursor: pointer; transition: background .15s, transform .15s;
+                    }
+                    .lampa-next-confirm__button:hover { background: rgba(255,255,255,.17); }
+                    .lampa-next-confirm__button:active { transform: scale(.97); }
+                    .lampa-next-confirm__button:focus-visible { outline: 2px solid rgba(255,255,255,.8); outline-offset: 3px; }
+                    .lampa-next-confirm__button--danger { color: #fff; background: #c74747; }
+                    .lampa-next-confirm__button--danger:hover { background: #d65353; }
+                    @keyframes lampa-next-confirm-fade { from { opacity: 0; } to { opacity: 1; } }
+                    @keyframes lampa-next-confirm-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+                    @media (prefers-reduced-motion: reduce) {
+                        .lampa-next-confirm-overlay, .lampa-next-confirm { animation: none; }
+                        .lampa-next-confirm__button { transition: none; }
+                    }
+                    @media (max-width: 480px) {
+                        .lampa-next-confirm { padding: 22px; }
+                        .lampa-next-confirm__actions { flex-direction: column-reverse; }
+                        .lampa-next-confirm__button { width: 100%; }
+                    }
+                `;
+                document.head.appendChild(style);
+            }
+
+            const overlay = document.createElement('div');
+            overlay.className = 'lampa-next-confirm-overlay';
+            overlay.innerHTML = `
+                <section class="lampa-next-confirm" role="alertdialog" aria-modal="true"
+                    aria-labelledby="lampa-next-confirm-title" aria-describedby="lampa-next-confirm-text" tabindex="-1">
+                    <div class="lampa-next-confirm__icon" aria-hidden="true">!</div>
+                    <h2 class="lampa-next-confirm__title" id="lampa-next-confirm-title">Удаление TorrServer GST</h2>
+                    <p class="lampa-next-confirm__text" id="lampa-next-confirm-text">Удалить исполняемый файл TorrServer GST?</p>
+                    <div class="lampa-next-confirm__note">Папки <b>config</b> и <b>data</b> останутся на компьютере. Их можно удалить вручную.</div>
+                    <div class="lampa-next-confirm__actions">
+                        <button class="lampa-next-confirm__button" type="button" data-action="cancel">Отмена</button>
+                        <button class="lampa-next-confirm__button lampa-next-confirm__button--danger" type="button" data-action="confirm">Удалить</button>
+                    </div>
+                </section>
+            `;
+
+            const previousFocus = document.activeElement;
+            const cancelButton = overlay.querySelector('[data-action="cancel"]');
+            const confirmButton = overlay.querySelector('[data-action="confirm"]');
+            let settled = false;
+
+            function close(confirmed) {
+                if (settled) return;
+                settled = true;
+                document.removeEventListener('keydown', onKeyDown, true);
+                overlay.remove();
+                if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus();
+                resolve(confirmed);
+            }
+
+            function onKeyDown(event) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    close(false);
+                }
+                else if (event.key === 'Tab') {
+                    event.preventDefault();
+                    (document.activeElement === cancelButton ? confirmButton : cancelButton).focus();
+                }
+            }
+
+            cancelButton.addEventListener('click', () => close(false));
+            confirmButton.addEventListener('click', () => close(true));
+            overlay.addEventListener('click', event => {
+                if (event.target === overlay) close(false);
+            });
+            document.addEventListener('keydown', onKeyDown, true);
+            document.body.appendChild(overlay);
+            cancelButton.focus();
+        });
+    }
+
     async function runTorrServerManagerAction(name) {
         if (managerBusy || !window.lampaDesktop) return
         managerBusy = true
@@ -299,6 +415,9 @@ function Component(name, component_params = {}){
             else if (name === 'torrserver_gst_folder') result = await window.lampaDesktop.torrServerOpenFolder()
             else if (name === 'torrserver_gst_logs') result = await window.lampaDesktop.torrServerOpenLogs()
             else if (name === 'torrserver_gst_uninstall') {
+                const confirmed = await confirmTorrServerUninstall()
+                if (!confirmed) return
+
                 result = await window.lampaDesktop.torrServerUninstall()
                 if (!result || result.installed !== false) {
                     throw new Error('Удаление завершилось без подтверждения отсутствия TorrServer GST.')
