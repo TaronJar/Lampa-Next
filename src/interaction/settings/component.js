@@ -7,9 +7,6 @@ import Api from './api'
 import Storage from '../../core/storage/storage'
 import Lang from '../../core/lang'
 
-// Настройка авто-загрузки обновлений использует штатный переключатель Lampa.
-Params.trigger('lampa_next_auto_update', false)
-
 function Component(name, component_params = {}){
     let scrl = new Scroll({mask: true, over:true, step: 200})
     let comp = ['lampa_next_content', 'lampa_next_security', 'lampa_next_interface', 'lampa_next_updates'].includes(name) ? $('<div></div>') : Template.get('settings_'+name)
