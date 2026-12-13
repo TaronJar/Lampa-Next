@@ -390,14 +390,12 @@ document.addEventListener('lampa-desktop-update-toast', (event) => {
 
     if (detail.type === 'available') {
         window.Lampa.Noty.show('Доступно обновление<br>Lampa Next ' + version + '. Откройте раздел «Обновления», чтобы скачать его.', {
-            style: 'glass',
             time: 6500
         });
     }
 
     if (detail.type === 'downloaded') {
         window.Lampa.Noty.show('Обновление загружено<br>Lampa Next ' + version + '. Перезапустите приложение, чтобы установить обновление.', {
-            style: 'glass',
             time: 6500
         });
     }
