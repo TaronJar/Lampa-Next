@@ -316,11 +316,6 @@ function Component(name, component_params = {}){
                 opacity: 1,
                 margin: 0,
                 padding: '1.2em',
-                background: 'rgba(38, 42, 44, 0.72)',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
-                boxShadow: '0 1.2em 4em rgba(0, 0, 0, 0.35)',
-                backdropFilter: 'blur(22px) saturate(145%)',
-                WebkitBackdropFilter: 'blur(22px) saturate(145%)'
             })
             dialog.find('.modal__title').css('font-size', '1.3em')
             dialog.find('.modal__head').css('margin-bottom', '.9em')
