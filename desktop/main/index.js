@@ -104,20 +104,7 @@ function registerTorrServerHandlers() {
         },
         'lampa-desktop:torrserver-open-folder': () => torrServerManager.openFolder(),
         'lampa-desktop:torrserver-open-logs': () => torrServerManager.openLogs(),
-        'lampa-desktop:torrserver-uninstall': async () => {
-            const result = await dialog.showMessageBox(mainWindow, {
-                type: 'warning',
-                buttons: ['Удалить', 'Отмена'],
-                defaultId: 1,
-                cancelId: 1,
-                title: 'Удаление TorrServer GST',
-                message: 'Удалить исполняемый файл TorrServer GST?',
-                detail: 'Папки config и data останутся на компьютере. Их можно удалить вручную.'
-            });
-
-            if (result.response !== 0) return torrServerManager.status();
-            return torrServerManager.uninstall();
-        }
+        'lampa-desktop:torrserver-uninstall': () => torrServerManager.uninstall()
     };
 
     Object.entries(handlers).forEach(([channel, handler]) => {
