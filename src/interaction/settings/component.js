@@ -7,6 +7,9 @@ import Api from './api'
 import Storage from '../../core/storage/storage'
 import Lang from '../../core/lang'
 
+// Настройка авто-загрузки обновлений использует штатный переключатель Lampa.
+Params.trigger('lampa_next_auto_update', false)
+
 function Component(name, component_params = {}){
     let scrl = new Scroll({mask: true, over:true, step: 200})
     let comp = ['lampa_next_content', 'lampa_next_security', 'lampa_next_interface', 'lampa_next_updates'].includes(name) ? $('<div></div>') : Template.get('settings_'+name)
@@ -498,6 +501,12 @@ function Component(name, component_params = {}){
         if (!state || !comp || name !== 'lampa_next_updates') return
         appUpdaterState = state
 
+        const autoDownloadToggle = comp.find('[data-name="lampa_next_auto_update"]')
+        if (typeof state.autoDownloadEnabled === 'boolean' && autoDownloadToggle.length) {
+            Storage.set('lampa_next_auto_update', state.autoDownloadEnabled, true)
+            Params.update(autoDownloadToggle, comp.find('.selector'), comp)
+        }
+
         const statusLabels = {
             idle: 'Проверка ещё не выполнялась',
             checking: 'Проверяем наличие обновлений…',
@@ -512,7 +521,7 @@ function Component(name, component_params = {}){
             idle: 'Нажмите кнопку ниже, чтобы проверить наличие новой версии.',
             checking: 'Связываемся с сервером релизов GitHub.',
             current: 'Новых версий пока нет.',
-            available: 'Доступна версия ' + (state.availableVersion || 'новее') + '. Скачивание начнётся только после нажатия кнопки.',
+            available: 'Доступна версия ' + (state.availableVersion || 'новее') + (state.autoDownloadEnabled ? '. Обновление будет автоматически скачано в фоне.' : '. Скачивание начнётся только после нажатия кнопки.'),
             downloading: 'Загружено ' + Math.round(state.progress || 0) + '%.',
             downloaded: 'Версия ' + (state.availableVersion || '') + ' загружена. Установка начнётся после перезапуска по вашему выбору.',
             error: state.error || 'Попробуйте проверить обновления позже.',
@@ -740,6 +749,11 @@ function Component(name, component_params = {}){
         if (name === 'lampa_next_updates') {
             comp.append(`
                 <div class="settings-param-title"><span>Обновления Lampa Next</span></div>
+                <div class="settings-param selector" data-type="toggle" data-name="lampa_next_auto_update">
+                    <div class="settings-param__name">Автоматически скачивать обновления</div>
+                    <div class="settings-param__value"></div>
+                    <div class="settings-param__descr">Новые версии будут загружаться в фоне. Установка выполняется только после вашего подтверждения.</div>
+                </div>
                 <div class="settings-param">
                     <div class="settings-param__name">Текущая версия</div>
                     <div class="settings-param__descr lampa-next-updater__version">Загрузка...</div>
@@ -761,6 +775,17 @@ function Component(name, component_params = {}){
                     <div class="settings-param__name">Перезапустить и установить</div>
                 </div>
             `)
+
+            comp.find('[data-name="lampa_next_auto_update"]').data('onChange', async (value) => {
+                if (!window.lampaDesktop || !window.lampaDesktop.appUpdaterSetAutoDownload) return
+
+                try {
+                    const state = await window.lampaDesktop.appUpdaterSetAutoDownload(value === true || value === 'true')
+                    updateAppUpdaterUI(state)
+                } catch (error) {
+                    updateAppUpdaterUI({ ...(appUpdaterState || {}), status: 'error', autoDownloadEnabled: false, error: error.message })
+                }
+            })
         }
     }
     
